@@ -98,10 +98,10 @@
     "name": "Ivana Filipova",
     "photo": "/q_auto/f_auto/v1796226544/olympics-crew-26-27/red/ivana-filipova_ipwg3w.png",
     "ddayPhoto": "",
-    "boardRole": "",
+    "boardRole": "Head of Design and Marketing",
     "isBoard": true,
     "isHead": true,
-    "position": "Head of Design and Marketing",
+    "position": "",
     "departments": [
       "Board",
       "Design and Marketing"
@@ -117,10 +117,10 @@
     "name": "Marko Milanov",
     "photo": "/q_auto/f_auto/v1796226544/olympics-crew-26-27/red/marko-milanov_kwjf4j.png",
     "ddayPhoto": "",
-    "boardRole": "",
+    "boardRole": "President of Olympics",
     "isBoard": true,
     "isHead": true,
-    "position": "President of Olympics",
+    "position": "",
     "departments": [
       "Board",
       "Challenge Organizers"
@@ -193,10 +193,10 @@
     "name": "Teodor Kovachev",
     "photo": "/q_auto/f_auto/v1796226544/olympics-crew-26-27/red/teodor-kovachev_rvkojp.png",
     "ddayPhoto": "",
-    "boardRole": "",
+    "boardRole": "Vice-president of Olympics",
     "isBoard": true,
     "isHead": true,
-    "position": "Vice-president of Olympics",
+    "position": "Head of Logistics",
     "departments": [
       "Board",
       "Logistics"
@@ -383,10 +383,10 @@
     "name": "Stefania Dimova",
     "photo": "/q_auto/f_auto/v1796226540/olympics-crew-26-27/red/stefania-dimova_rxxx3h.png",
     "ddayPhoto": "",
-    "boardRole": "",
+    "boardRole": "Head of Sponsorship",
     "isBoard": true,
     "isHead": true,
-    "position": "Head of Sponsorship",
+    "position": "",
     "departments": [
       "Board",
       "Sponsorship",

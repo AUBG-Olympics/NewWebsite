@@ -33,6 +33,98 @@ const ORDERED_FILTERS = [
   "BBQ",
 ];
 
+// Board roles are ordered independently of the department filters.
+const BOARD_ROLE_ORDER = [
+  /^(?:president)(?: of(?: the)? olympics)?$/,
+  /^vice president(?: of(?: the)? olympics)?$/,
+  /^head of sponsorship$/,
+  /^head of (?:design and marketing|marketing)$/,
+];
+
+const DEPARTMENT_ORDER = ORDERED_FILTERS.filter(
+  (department) => department !== "All" && department !== "Board",
+);
+
+function normalizeRole(value?: string): string {
+  return (value ?? "")
+    .toLowerCase()
+    .replace(/[-–—]/g, " ")
+    .replace(/&/g, " and ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizeDepartment(value: string): string {
+  const department = normalizeRole(value);
+  return department === "marketing" || department === "marketing and design"
+    ? "design and marketing"
+    : department;
+}
+
+function getBoardRank(member: Member): number {
+  // Some records store the board title in position instead of boardRole.
+  for (const role of [member.boardRole, member.position]) {
+    const rank = BOARD_ROLE_ORDER.findIndex((pattern) =>
+      pattern.test(normalizeRole(role)),
+    );
+    if (rank !== -1) return rank;
+  }
+  return BOARD_ROLE_ORDER.length;
+}
+
+function getHeadRank(member: Member): number {
+  const position = normalizeRole(member.position);
+  const headedDepartment = position.match(/^(?:co )?head of (.+)$/)?.[1];
+
+  // A head can belong to several departments. Prefer their actual head title.
+  if (headedDepartment) {
+    const rank = DEPARTMENT_ORDER.findIndex(
+      (department) =>
+        normalizeDepartment(department) ===
+        normalizeDepartment(headedDepartment),
+    );
+    return rank === -1 ? DEPARTMENT_ORDER.length : rank;
+  }
+
+  // For generic titles such as "Head of", use the first matching department.
+  const departments = (member.departments ?? []).map(normalizeDepartment);
+  const rank = DEPARTMENT_ORDER.findIndex((department) =>
+    departments.includes(normalizeDepartment(department)),
+  );
+  return rank === -1 ? DEPARTMENT_ORDER.length : rank;
+}
+
+// A member can lead a department through either their board role or position.
+function isHeadOfDepartment(member: Member, department: string): boolean {
+  if (!member.isHead) return false;
+
+  const target = normalizeDepartment(department);
+  return [member.boardRole, member.position].some((role) => {
+    const headedDepartment = normalizeRole(role).match(
+      /^(?:co )?head of (.+)$/,
+    )?.[1];
+
+    return (
+      headedDepartment !== undefined &&
+      normalizeDepartment(headedDepartment) === target
+    );
+  });
+}
+
+function getMemberRank(member: Member): number {
+  if (member.isBoard) return getBoardRank(member);
+
+  const headOffset = BOARD_ROLE_ORDER.length + 1;
+  if (member.isHead) return headOffset + getHeadRank(member);
+
+  return headOffset + DEPARTMENT_ORDER.length + 1;
+}
+
+// Sort a copy once, preserving JSON order for members with equal rank.
+const members = [...(team as Member[])].sort(
+  (a, b) => getMemberRank(a) - getMemberRank(b),
+);
+
 const chip =
   "inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition";
 
@@ -107,12 +199,8 @@ function MemberPreview({
 }
 
 const TeamPage: React.FC = () => {
-  const members = team as Member[];
-
   // UI state
-  const [selected, setSelected] = React.useState<Member>(
-    members.find((m) => m.isBoard) ?? members[0],
-  );
+  const [selected, setSelected] = React.useState<Member>(members[0]);
   const [thumbnailSrc, setThumbnailSrc] = React.useState("");
   const [preloadMember, setPreloadMember] = React.useState<Member | null>(null);
   const preloadTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -144,7 +232,7 @@ const TeamPage: React.FC = () => {
   const [activeDept, setActiveDept] = React.useState<string>("All");
   const [onlyBoard, setOnlyBoard] = React.useState<boolean>(false);
   const [q, setQ] = React.useState("");
-  const filtered = members.filter((m) => {
+  const displayedMembers = members.filter((m) => {
     if (onlyBoard && !m.isBoard) return false;
     if (activeDept !== "All" && !m.departments?.includes(activeDept))
       return false;
@@ -157,29 +245,14 @@ const TeamPage: React.FC = () => {
     return true;
   });
 
-  // Apply element swaps based on filter
-  const displayedMembers = [...filtered];
-  if (activeDept === "Video" && displayedMembers.length >= 2) {
-    // Swap first two elements
-    [displayedMembers[0], displayedMembers[1]] = [
-      displayedMembers[1],
-      displayedMembers[0],
-    ];
-  } else if (
-    activeDept === "Challenge Organizers" &&
-    displayedMembers.length >= 4
-  ) {
-    // Swap first and 4th element
-    [displayedMembers[0], displayedMembers[3]] = [
-      displayedMembers[3],
-      displayedMembers[0],
-    ];
-  } else if (activeDept === "PR" && displayedMembers.length >= 2) {
-    // Swap first two elements
-    [displayedMembers[0], displayedMembers[1]] = [
-      displayedMembers[1],
-      displayedMembers[0],
-    ];
+  // Promote the selected department's heads without disturbing the global order.
+  // filter() creates a new array, so this does not mutate the sorted roster.
+  if (activeDept !== "All" && !onlyBoard) {
+    displayedMembers.sort(
+      (a, b) =>
+        Number(isHeadOfDepartment(b, activeDept)) -
+        Number(isHeadOfDepartment(a, activeDept)),
+    );
   }
 
   return (
@@ -315,9 +388,12 @@ const TeamPage: React.FC = () => {
 
               {(selected.boardRole || selected.position) && (
                 <p className="mt-1 text-sm font-semibold text-[color:var(--brand-primary)]">
-                  {selected.boardRole || selected.position != "Member of"
-                    ? selected.position
-                    : ""}
+                  {selected.boardRole
+                    ? selected.boardRole +
+                      (selected.position ? " & " + selected.position : "")
+                    : selected.position
+                      ? selected.position
+                      : ""}
                 </p>
               )}
 
