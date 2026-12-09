@@ -1,59 +1,64 @@
 ## Creating new migrations
 
-Before creating a migration, ensure that the local database is running
-and the backend dependencies are installed.
+All commands should be run from the repository root.
+Migrations are executed through the Docker Compose migrate service.
 
-Run the following commands from the backend/ directory.
+### 1. Prepare the database
 
-### 1. Update the local database
-
-Ensure the database is up to date with the existing migration chain.
+Start the database and wait until it is healthy:
 
 ```sh
-python -m alembic heads
-python -m alembic current
-python -m alembic upgrade head
+docker compose up -d --wait db
+```
+
+Apply any pending migrations:
+
+```sh
+docker compose run --rm migrate
 ```
 
 ### 2. Modify the models
 
-Create or modify the relevant SQLAlchemy models in src/db/models/.
+Create or modify the relevant SQLAlchemy models in
+backend/src/db/models/.
 
-Ensure that new models are imported in src/db/models/__init__.py
-and are included in the metadata loaded by Alembic.
+Ensure new models are imported in models/__init__.py
+and included in the metadata loaded by Alembic.
 
 ### 3. Generate the migration
 
 ```sh
-python -m alembic revision --autogenerate -m "Description of changes"
+docker compose run --rm migrate python -m alembic revision --autogenerate -m "Description of changes"
 ```
 
-This generates a migration file in alembic/versions/.
+The generated migration will appear in backend/alembic/versions/.
 
-Review the generated file before applying it. Ensure that it contains
-only the intended schema changes and does not accidentally modify
-or remove unrelated tables or columns.
+Review the generated file before proceeding. Ensure it contains
+only the intended schema changes.
 
 ### 4. Apply the migration
 
 ```sh
-python -m alembic upgrade head
+docker compose run --rm migrate
 ```
+
+Alternatively, migrations are applied automatically during
+normal Docker Compose startup.
 
 ### 5. Verify the migration
 
 ```sh
-python -m alembic current
-python -m alembic check
-python -m unittest discover -s tests -v
+docker compose run --rm migrate python -m alembic current
+docker compose run --rm migrate python -m alembic check
+docker compose run --rm migrate python -m unittest discover -s tests -v
 ```
 
-Alembic should report no new upgrade operations after the migration
-has been applied.
+Alembic should report no new upgrade operations.
 
 ### 6. Commit the changes
 
-Commit the generated migration alongside the corresponding model
-changes. Do not modify or delete existing historical migrations.
+Commit the generated migration alongside the corresponding
+model changes.
 
-Never generate or test new migrations against the production database.
+Do not modify or delete historical migrations.
+Never generate or test migrations against a production database.
