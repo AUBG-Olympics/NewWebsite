@@ -2,7 +2,6 @@ from authlib.integrations.starlette_client import OAuth
 from starlette.config import Config
 from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from jose import JWTError, jwt
 from src.util.jwt import decode_access_token
 
 config = Config(".env")
