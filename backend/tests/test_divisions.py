@@ -52,11 +52,11 @@ class DivisionAPITests(MySQLTestDatabase):
         def get_db():
             with Session(self.engine) as session:
                 yield session
-        app.dependency_overrides[events.get_db] = get_db
-        app.dependency_overrides[forms.get_db] = get_db
-        app.dependency_overrides[admin_required] = lambda: {"role": "admin"}
-        app.dependency_overrides[get_google_sheets_service] = lambda: self.sheets
-        self.addCleanup(app.dependency_overrides.clear)
+        app.app.dependency_overrides[events.get_db] = get_db
+        app.app.dependency_overrides[forms.get_db] = get_db
+        app.app.dependency_overrides[admin_required] = lambda: {"role": "admin"}
+        app.app.dependency_overrides[get_google_sheets_service] = lambda: self.sheets
+        self.addCleanup(app.app.dependency_overrides.clear)
         self.export_patch = patch.object(forms, "export_single_registration_bg", lambda *args, **kwargs: None)
         self.export_patch.start()
         self.addCleanup(self.export_patch.stop)
@@ -196,7 +196,7 @@ class DivisionAPITests(MySQLTestDatabase):
 
     def test_admin_authorization_is_still_required(self):
         from src.util.auth import admin_required
-        self.app.dependency_overrides.pop(admin_required)
+        self.app.app.dependency_overrides.pop(admin_required)
         response = self.client.post("/api/events/", json=dict(name="Unauthorized", divisions=[dict(name="Open")]))
         self.assertEqual(response.status_code, 401)
 

@@ -1,9 +1,9 @@
 import logging
-import os
+from starlette.config import Config
+from starlette.datastructures import Secret
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPBearer
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.responses import JSONResponse
 
@@ -16,6 +16,24 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
 )
+
+config = Config(".env")
+APP_ENV = config("APP_ENV")
+SESSION_SECRET = config("SESSION_SECRET", cast=Secret)
+FRONTEND_URL = config("FRONTEND_URL").rstrip("/")
+
+allowed_origins = [FRONTEND_URL]
+
+
+if APP_ENV not in {"dev", "prod"}:
+    raise RuntimeError("Invalid application environment, must be 'dev' or 'prod'")
+if len(str(SESSION_SECRET)) < 32:
+    raise RuntimeError("SESSION_SECRET must be at least 32 characters long")
+
+if APP_ENV == "prod":
+    allowed_origins.append(
+        FRONTEND_URL.replace("https://", "https://www.", 1)
+    )
 
 app = FastAPI(title="Olympics API", version="1.0")
 
@@ -31,35 +49,25 @@ def health():
     return {"status": "ok"}
 
 
-# Enable CORS – allow all origins, no credentials
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 app.add_middleware(
     SessionMiddleware,
-    secret_key=os.getenv("SESSION_SECRET", "change_this_secret_key"),
+    secret_key=str(SESSION_SECRET),
+    https_only=(APP_ENV == "prod"),
+    same_site="lax",
 )
 
 
 @app.exception_handler(Exception)
 async def catch_all_exceptions(request, exc):
-    import traceback
+    logging.error("Unhandled exception", exc_info=exc)
 
-    traceback.print_exc()  # prints the real error
-    # Always send CORS headers on errors so the browser doesn't report "CORS error" instead of 500
     return JSONResponse(
-        {"error": str(exc)},
-        status_code=500,
-        headers={
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "*",
-            "Access-Control-Allow-Headers": "*",
+        {
+            "error": str(exc) if APP_ENV == "dev"
+            else "Internal server error"
         },
+        status_code=500,
     )
 
 
@@ -72,3 +80,13 @@ app.include_router(events.router)
 app.include_router(forms.router)
 # Enable ONLY if the Refresh token in the .env file is revoked
 # app.include_router(google_sheets_auth.router)
+
+
+# Apply CORS globally, including unhandled error responses
+app = CORSMiddleware(
+    app=app,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
