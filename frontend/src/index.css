@@ -4,6 +4,38 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Seasonal public-facing brand. Green for next semester: #173f35. */
+:root {
+  --brand-primary: #682d3c;
+  --brand-accent: #a18455;
+  --brand-light: #e6e3dc;
+  --brand-text: #262222;
+  --brand-primary-dark: color-mix(in srgb, var(--brand-primary) 60%, black);
+}
+
+/* Keep public pages in light form-control mode, even on dark OS themes. */
+.brand-public {
+  color-scheme: light;
+}
+
+/* Temporary color treatment of the existing orange artwork.
+   These affect only the background layer, never the mascot or event posters. */
+.brand-landing-background {
+  background-color: var(--brand-primary);
+  background-image: url("/assets/background7.png");
+  background-blend-mode: normal;
+}
+
+.brand-events-background {
+  background-color: var(--brand-primary);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--brand-primary) 78%, transparent),
+      color-mix(in srgb, var(--brand-primary) 78%, transparent)
+    ),
+    url("/assets/events_background.jpg");
+  background-blend-mode: normal, luminosity;
+}
 
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -22,11 +54,8 @@
 
 a {
   font-weight: 500;
-  color: #646cff;
+  color: inherit;
   text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
 }
 
 body {
@@ -63,9 +92,6 @@ button:focus-visible {
     color: #213547;
     background-color: #ffffff;
   }
-  a:hover {
-    color: #747bff;
-  }
   button {
     background-color: #f9f9f9;
   }
@@ -75,9 +101,21 @@ button:focus-visible {
 .flame-glow {
   /* multiple radial gradients for layered flame colors */
   background:
-    radial-gradient(120% 80% at 50% 120%, rgba(255,220,100,0.75) 0 35%, transparent 60%),
-    radial-gradient(110% 70% at 40% 130%, rgba(255,140,0,0.65) 0 30%, transparent 65%),
-    radial-gradient(110% 70% at 60% 130%, rgba(255,80,0,0.5) 0 30%, transparent 65%);
+    radial-gradient(
+      120% 80% at 50% 120%,
+      rgba(255, 220, 100, 0.75) 0 35%,
+      transparent 60%
+    ),
+    radial-gradient(
+      110% 70% at 40% 130%,
+      rgba(255, 140, 0, 0.65) 0 30%,
+      transparent 65%
+    ),
+    radial-gradient(
+      110% 70% at 60% 130%,
+      rgba(255, 80, 0, 0.5) 0 30%,
+      transparent 65%
+    );
   filter: saturate(120%);
   mix-blend-mode: screen;
   animation: flame-flicker 1200ms ease-in-out infinite alternate;
@@ -86,38 +124,72 @@ button:focus-visible {
 
 /* Smaller “tongues” that dance upward */
 .flame-tongue {
-  background:
-    radial-gradient(100% 100% at 50% 50%, rgba(255,220,100,0.9) 0 40%, rgba(255,160,0,0.75) 45% 70%, rgba(255,80,0,0.0) 75%);
+  background: radial-gradient(
+    100% 100% at 50% 50%,
+    rgba(255, 220, 100, 0.9) 0 40%,
+    rgba(255, 160, 0, 0.75) 45% 70%,
+    rgba(255, 80, 0, 0) 75%
+  );
   border-radius: 9999px;
   filter: blur(1px) saturate(130%);
   mix-blend-mode: screen;
   opacity: 0.95;
 }
-.flame-t1 { animation: flame-tongue-rise 900ms ease-in-out infinite; }
-.flame-t2 { animation: flame-tongue-rise 1100ms ease-in-out infinite 150ms; }
-.flame-t3 { animation: flame-tongue-rise 1000ms ease-in-out infinite 90ms; }
+.flame-t1 {
+  animation: flame-tongue-rise 900ms ease-in-out infinite;
+}
+.flame-t2 {
+  animation: flame-tongue-rise 1100ms ease-in-out infinite 150ms;
+}
+.flame-t3 {
+  animation: flame-tongue-rise 1000ms ease-in-out infinite 90ms;
+}
 
 /* Core flicker: subtle scale + hue wiggle */
 @keyframes flame-flicker {
-  0%   { transform: translateY(0) scale(0.98); filter: saturate(115%); }
-  25%  { transform: translateY(-0.5px) scale(1.01); filter: saturate(130%); }
-  50%  { transform: translateY(-1px) scale(1.02); }
-  75%  { transform: translateY(-0.5px) scale(1.00); }
-  100% { transform: translateY(0) scale(0.99); filter: saturate(120%); }
+  0% {
+    transform: translateY(0) scale(0.98);
+    filter: saturate(115%);
+  }
+  25% {
+    transform: translateY(-0.5px) scale(1.01);
+    filter: saturate(130%);
+  }
+  50% {
+    transform: translateY(-1px) scale(1.02);
+  }
+  75% {
+    transform: translateY(-0.5px) scale(1);
+  }
+  100% {
+    transform: translateY(0) scale(0.99);
+    filter: saturate(120%);
+  }
 }
 
 /* Tongues rise and fade, then reset */
 @keyframes flame-tongue-rise {
-  0%   { transform: translateY(0) scale(0.9);   opacity: 0.95; }
-  50%  { transform: translateY(-6px) scale(1.05); opacity: 0.7; }
-  100% { transform: translateY(-12px) scale(1.1); opacity: 0.0; }
+  0% {
+    transform: translateY(0) scale(0.9);
+    opacity: 0.95;
+  }
+  50% {
+    transform: translateY(-6px) scale(1.05);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-12px) scale(1.1);
+    opacity: 0;
+  }
 }
 
 /* Respect users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .flame-glow,
   .flame-tongue,
-  .flame-t1, .flame-t2, .flame-t3 {
+  .flame-t1,
+  .flame-t2,
+  .flame-t3 {
     animation: none !important;
   }
 }

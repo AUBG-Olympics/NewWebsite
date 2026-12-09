@@ -6,7 +6,7 @@ import EventsSection from "../components/EventsSection";
 //import DDayLandingSection from "../components/DDayLandingSection";
 
 const Home: React.FC = () => (
-  <section style={{ backgroundColor: "#e3772c" }}>
+  <section className="brand-public" style={{ backgroundColor: "var(--brand-primary)" }}>
     <LandingSection /> 
    {/* <DDayLandingSection /> */}
     <AboutUsSection />

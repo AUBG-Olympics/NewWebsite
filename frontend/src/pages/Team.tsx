@@ -183,13 +183,13 @@ const TeamPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="brand-public min-h-screen bg-white">
       {/* Header */}
       <header className="max-w-7xl mx-auto px-6 pt-10 pb-6">
-        <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-blue-600">
+        <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-[color:var(--brand-primary)]">
           Meet the Team
         </h1>
-        <p className="mt-2 text-orange-600 font-semibold tracking-wide">
+        <p className="mt-2 text-[color:var(--brand-primary)] font-semibold tracking-wide">
           Board & Departments
         </p>
       </header>
@@ -222,8 +222,8 @@ const TeamPage: React.FC = () => {
                 }}
                 className={`${chip} ${
                   isActive
-                    ? "border-orange-500 bg-orange-500 text-white"
-                    : "border-gray-300 bg-white text-gray-800 hover:border-blue-400"
+                    ? "border-[color:var(--brand-primary)] bg-[color:var(--brand-primary)] text-[color:var(--brand-light)]"
+                    : "border-gray-300 bg-white text-gray-800 hover:border-[color:var(--brand-primary)]"
                 }`}
               >
                 {label}
@@ -242,7 +242,7 @@ const TeamPage: React.FC = () => {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by name, position, department…"
-            className="w-full rounded-xl border border-gray-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="w-full rounded-xl border border-gray-300 bg-white text-[color:var(--brand-text)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--brand-primary)]"
           />
         </div>
       </div>
@@ -272,7 +272,7 @@ const TeamPage: React.FC = () => {
                     cancelPreload();
                   }}
                   className={`group relative aspect-square rounded-xl overflow-hidden ring-1 transition
-                              ${isActive ? "ring-orange-500" : "ring-black/10 hover:ring-blue-400"}`}
+                              ${isActive ? "ring-[color:var(--brand-accent)]" : "ring-black/10 hover:ring-[color:var(--brand-primary)]"}`}
                   aria-label={`Select ${m.name}`}
                 >
                   {/* avatar via Cloudinary */}
@@ -289,7 +289,7 @@ const TeamPage: React.FC = () => {
                   {/* subtle name strip on hover/active */}
                   <div
                     className={`absolute z-10 inset-x-0 bottom-0 px-2 py-1 text-[11px] text-black bg-white/80 backdrop-blur
-                                ${isActive ? "bg-orange-100 text-orange-700" : "opacity-0 group-hover:opacity-100"} transition`}
+                                ${isActive ? "bg-[color:var(--brand-light)] text-[color:var(--brand-primary)]" : "opacity-0 group-hover:opacity-100"} transition`}
                   >
                     {m.name}
                   </div>
@@ -303,18 +303,18 @@ const TeamPage: React.FC = () => {
         {/* RIGHT: Detail panel; grid prevents overlap */}
         <aside
           aria-label="Member details"
-          className="rounded-2xl ring-1 ring-black/10 bg-gradient-to-b from-white to-orange-50 p-6 md:p-7"
+          className="rounded-2xl ring-1 ring-black/10 bg-gradient-to-b from-white to-[color:var(--brand-light)] p-6 md:p-7"
         >
           {/* 1 column on mobile, 2 columns from md+; fixed image column */}
           <div className="">
             {/* TEXT (left) */}
             <div>
-              <h2 className="text-2xl font-extrabold text-blue-600 leading-tight">
+              <h2 className="text-2xl font-extrabold text-[color:var(--brand-primary)] leading-tight">
                 {selected.name}
               </h2>
 
               {(selected.boardRole || selected.position) && (
-                <p className="mt-1 text-sm font-semibold text-orange-600">
+                <p className="mt-1 text-sm font-semibold text-[color:var(--brand-primary)]">
                   {selected.boardRole || selected.position != "Member of"
                     ? selected.position
                     : ""}
@@ -332,7 +332,7 @@ const TeamPage: React.FC = () => {
                   {selected.departments.map((d) => (
                     <span
                       key={d}
-                      className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
+                      className="inline-flex items-center rounded-full border border-[color:var(--brand-light)] bg-[color:var(--brand-light)] px-3 py-1 text-xs font-medium text-[color:var(--brand-primary)]"
                     >
                       {d}
                     </span>
@@ -343,13 +343,13 @@ const TeamPage: React.FC = () => {
               {(selected.links?.instagram ||
                 selected.links?.facebook ||
                 selected.links?.linkedin) && (
-                <div className="mt-5 flex items-center gap-4 text-blue-600">
+                <div className="mt-5 flex items-center gap-4 text-[color:var(--brand-primary)]">
                   {selected.links.instagram && (
                     <a
                       href={selected.links.instagram}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-orange-600 transition"
+                      className="inline-flex items-center gap-1 hover:text-[color:var(--brand-primary)] transition"
                     >
                       <Instagram size={18} />{" "}
                       <span className="text-sm">Instagram</span>
@@ -360,7 +360,7 @@ const TeamPage: React.FC = () => {
                       href={selected.links.facebook}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-orange-600 transition"
+                      className="inline-flex items-center gap-1 hover:text-[color:var(--brand-primary)] transition"
                     >
                       <Facebook size={18} />{" "}
                       <span className="text-sm">Facebook</span>
@@ -371,7 +371,7 @@ const TeamPage: React.FC = () => {
                       href={selected.links.linkedin}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-orange-600 transition"
+                      className="inline-flex items-center gap-1 hover:text-[color:var(--brand-primary)] transition"
                     >
                       <Linkedin size={18} />{" "}
                       <span className="text-sm">LinkedIn</span>

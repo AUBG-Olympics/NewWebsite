@@ -9,14 +9,12 @@ const AboutUsSection: React.FC = () => (
   >
     <div
       className="
-        bg-orange-500 rounded-3xl flex flex-col md:flex-row items-center
-        p-4 md:p-12 shadow-lg mx-auto border-2 border-black
+        bg-[color:var(--brand-light)] rounded-3xl flex flex-col md:flex-row items-center
+        p-4 md:p-12 shadow-lg mx-auto border-2 border-[color:var(--brand-accent)]
       "
       style={{
         width: "95vw",
         maxWidth: "87.5vw",
-        background: "white",
-        backgroundBlendMode: "multiply",
       }}
     >
       {/* Left: Crew Photo */}
@@ -31,13 +29,13 @@ const AboutUsSection: React.FC = () => (
       {/* Right: Text Content */}
       <div className="w-full md:w-1/2 flex flex-col md:pl-12 relative">
         <span
-          className="uppercase text-xs md:text-sm text-blue-800 tracking-widest mb-2 md:mb-3"
+          className="uppercase text-xs md:text-sm text-[color:var(--brand-primary)] tracking-widest mb-2 md:mb-3"
           style={{ fontFamily: "'Lato', sans-serif" }}
         >
           ABOUT US
         </span>
         <span
-          className="text-3xl md:text-5xl text-blue-800 mb-4 md:mb-6"
+          className="text-3xl md:text-5xl text-[color:var(--brand-primary)] mb-4 md:mb-6"
           style={{ fontFamily: "'Permanent Marker', cursive" }}
         >
           AUBG Olympics
@@ -55,7 +53,7 @@ const AboutUsSection: React.FC = () => (
           }}
         />
         <p
-          className="text-blue-800 text-base md:text-lg mt-6 md:mt-8"
+          className="text-[color:var(--brand-text)] text-base md:text-lg mt-6 md:mt-8"
           style={{ fontFamily: "'Lato', sans-serif" }}
         >
           We are the biggest sports club at AUBG, dedicated to promoting athleticism,
