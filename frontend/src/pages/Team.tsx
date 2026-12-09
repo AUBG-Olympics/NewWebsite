@@ -1,5 +1,5 @@
 import React from "react";
-import team from "../data/newteam.json"; // the normalized JSON we built
+import team from "../data/team.json"; // the normalized JSON we built
 import { Instagram, Facebook, Linkedin, Search } from "lucide-react";
 import CloudinaryImg from "../../lib/CloudinaryImg";
 
@@ -25,7 +25,7 @@ const ORDERED_FILTERS = [
   "Board",
   "Challenge Organizers",
   "Sponsorship",
-  "Marketing",
+  "Design and Marketing",
   "Video",
   "PR",
   "Logistics",
@@ -36,19 +36,118 @@ const ORDERED_FILTERS = [
 const chip =
   "inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition";
 
+// Use identical delivery settings for the visible preview and hover preloading.
+const previewImageProps = {
+  width: 1200,
+  responsiveWidths: [480, 640, 800, 960, 1200, 1440, 1600],
+  sizes: "540px",
+  loading: "eager" as const,
+};
+
+const previewImageClass =
+  "absolute inset-0 h-full w-full object-cover scale-[1.68] translate-y-[3%]";
+
+function MemberPreview({
+  member,
+  thumbnailSrc,
+}: {
+  member: Member;
+  thumbnailSrc: string;
+}) {
+  const [loaded, setLoaded] = React.useState(false);
+
+  const revealPreview = async (
+    event: React.SyntheticEvent<HTMLImageElement>,
+  ) => {
+    const image = event.currentTarget;
+    const source = image.currentSrc;
+
+    // Loading the bytes is not enough: wait until the image is ready to paint.
+    try {
+      await image.decode();
+    } catch {
+      // Keep the thumbnail if decoding fails or the source changes mid-load.
+      return;
+    }
+
+    if (
+      image.isConnected &&
+      image.currentSrc === source &&
+      image.naturalWidth > 0
+    ) {
+      setLoaded(true);
+    }
+  };
+
+  return (
+    <>
+      {/* Keep the thumbnail mounted behind the sharp image to avoid a blank frame. */}
+      {thumbnailSrc && (
+        <img
+          src={thumbnailSrc}
+          alt=""
+          aria-hidden="true"
+          className={previewImageClass}
+        />
+      )}
+      {/* Fade in a fully decoded portrait over the thumbnail, never replacing it. */}
+      <div
+        className={`absolute inset-0 bg-white transition-opacity duration-150 ease-out motion-reduce:transition-none ${loaded || !thumbnailSrc ? "opacity-100" : "opacity-0"}`}
+      >
+        <CloudinaryImg
+          {...previewImageProps}
+          src={member.photo}
+          alt={`${member.name} portrait`}
+          onLoad={revealPreview}
+          className={previewImageClass}
+        />
+      </div>
+    </>
+  );
+}
+
 const TeamPage: React.FC = () => {
   const members = team as Member[];
 
   // UI state
   const [selected, setSelected] = React.useState<Member>(
-    members.find((m) => m.isBoard) ?? members[0]
+    members.find((m) => m.isBoard) ?? members[0],
   );
+  const [thumbnailSrc, setThumbnailSrc] = React.useState("");
+  const [preloadMember, setPreloadMember] = React.useState<Member | null>(null);
+  const preloadTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelPreload = () => {
+    if (preloadTimer.current !== null) {
+      clearTimeout(preloadTimer.current);
+      preloadTimer.current = null;
+    }
+  };
+
+  const queuePreload = (member: Member) => {
+    cancelPreload();
+    if (member.id === selected.id) return;
+    // Avoid requesting full-size portraits when the pointer simply passes over them.
+    preloadTimer.current = setTimeout(() => {
+      setPreloadMember(member);
+      preloadTimer.current = null;
+    }, 120);
+  };
+
+  React.useEffect(
+    () => () => {
+      if (preloadTimer.current !== null) clearTimeout(preloadTimer.current);
+    },
+    [],
+  );
+
   const [activeDept, setActiveDept] = React.useState<string>("All");
   const [onlyBoard, setOnlyBoard] = React.useState<boolean>(false);
   const [q, setQ] = React.useState("");
   const filtered = members.filter((m) => {
     if (onlyBoard && !m.isBoard) return false;
-    if (activeDept !== "All" && !m.departments?.includes(activeDept)) return false;
+    if (activeDept !== "All" && !m.departments?.includes(activeDept))
+      return false;
     if (q.trim()) {
       const needle = q.toLowerCase();
       const hay =
@@ -62,13 +161,25 @@ const TeamPage: React.FC = () => {
   const displayedMembers = [...filtered];
   if (activeDept === "Video" && displayedMembers.length >= 2) {
     // Swap first two elements
-    [displayedMembers[0], displayedMembers[1]] = [displayedMembers[1], displayedMembers[0]];
-  } else if (activeDept === "Challenge Organizers" && displayedMembers.length >= 4) {
+    [displayedMembers[0], displayedMembers[1]] = [
+      displayedMembers[1],
+      displayedMembers[0],
+    ];
+  } else if (
+    activeDept === "Challenge Organizers" &&
+    displayedMembers.length >= 4
+  ) {
     // Swap first and 4th element
-    [displayedMembers[0], displayedMembers[3]] = [displayedMembers[3], displayedMembers[0]];
+    [displayedMembers[0], displayedMembers[3]] = [
+      displayedMembers[3],
+      displayedMembers[0],
+    ];
   } else if (activeDept === "PR" && displayedMembers.length >= 2) {
     // Swap first two elements
-    [displayedMembers[0], displayedMembers[1]] = [displayedMembers[1], displayedMembers[0]];
+    [displayedMembers[0], displayedMembers[1]] = [
+      displayedMembers[1],
+      displayedMembers[0],
+    ];
   }
 
   return (
@@ -83,56 +194,58 @@ const TeamPage: React.FC = () => {
         </p>
       </header>
 
-  {/* Filter bar */}
-<div className="max-w-7xl mx-auto px-6 mb-6 flex flex-col gap-3">
-  <div className="flex flex-wrap gap-2">
-    {ORDERED_FILTERS.map((label) => {
-      const isAll = label === "All";
-      const isBoard = label === "Board";
-      const isActive =
-        (isAll && !onlyBoard && activeDept === "All") ||
-        (isBoard && onlyBoard) ||
-        (!isAll && !isBoard && activeDept === label);
+      {/* Filter bar */}
+      <div className="max-w-7xl mx-auto px-6 mb-6 flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          {ORDERED_FILTERS.map((label) => {
+            const isAll = label === "All";
+            const isBoard = label === "Board";
+            const isActive =
+              (isAll && !onlyBoard && activeDept === "All") ||
+              (isBoard && onlyBoard) ||
+              (!isAll && !isBoard && activeDept === label);
 
-      return (
-        <button
-          key={label}
-          onClick={() => {
-            if (isAll) {
-              setActiveDept("All");
-              setOnlyBoard(false);
-            } else if (isBoard) {
-              setOnlyBoard(true);
-              setActiveDept("All");
-            } else {
-              setActiveDept(label);
-              setOnlyBoard(false);
-            }
-          }}
-          className={`${chip} ${
-            isActive
-              ? "border-orange-500 bg-orange-500 text-white"
-              : "border-gray-300 bg-white text-gray-800 hover:border-blue-400"
-          }`}
-        >
-          {label}
-        </button>
-      );
-    })}
-  </div>
+            return (
+              <button
+                key={label}
+                onClick={() => {
+                  if (isAll) {
+                    setActiveDept("All");
+                    setOnlyBoard(false);
+                  } else if (isBoard) {
+                    setOnlyBoard(true);
+                    setActiveDept("All");
+                  } else {
+                    setActiveDept(label);
+                    setOnlyBoard(false);
+                  }
+                }}
+                className={`${chip} ${
+                  isActive
+                    ? "border-orange-500 bg-orange-500 text-white"
+                    : "border-gray-300 bg-white text-gray-800 hover:border-blue-400"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
-  {/* Search */}
-  <div className="relative max-w-md">
-    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-    <input
-      value={q}
-      onChange={(e) => setQ(e.target.value)}
-      placeholder="Search by name, position, department…"
-      className="w-full rounded-xl border border-gray-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-    />
-  </div>
-</div>
-
+        {/* Search */}
+        <div className="relative max-w-md">
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            size={18}
+          />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by name, position, department…"
+            className="w-full rounded-xl border border-gray-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+        </div>
+      </div>
 
       {/* Main two-column layout */}
       <div className="max-w-7xl mx-auto px-6 pb-16 grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
@@ -144,22 +257,38 @@ const TeamPage: React.FC = () => {
               return (
                 <button
                   key={m.id}
-                  onClick={() => setSelected(m)}
-                  className={`group relative rounded-xl overflow-hidden ring-1 transition
+                  onMouseEnter={() => queuePreload(m)}
+                  onMouseLeave={cancelPreload}
+                  onFocus={() => queuePreload(m)}
+                  onBlur={cancelPreload}
+                  onClick={(event) => {
+                    const thumbnail = event.currentTarget.querySelector("img");
+                    setThumbnailSrc(
+                      thumbnail?.complete && thumbnail.naturalWidth
+                        ? thumbnail.currentSrc || thumbnail.src
+                        : "",
+                    );
+                    setSelected(m);
+                    cancelPreload();
+                  }}
+                  className={`group relative aspect-square rounded-xl overflow-hidden ring-1 transition
                               ${isActive ? "ring-orange-500" : "ring-black/10 hover:ring-blue-400"}`}
                   aria-label={`Select ${m.name}`}
                 >
                   {/* avatar via Cloudinary */}
-                  <CloudinaryImg
-                    src={m.photo}
-                    alt={m.name}
-                    width={260}
-                    className="w-full object-cover"
-                  />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <CloudinaryImg
+                      src={m.photo}
+                      alt={m.name}
+                      width={320}
+                      sizes="(min-width: 1280px) 152px, (min-width: 1024px) calc(20.625vw - 112.2px), (min-width: 768px) calc(20.625vw - 33px), (min-width: 640px) calc(27.5vw - 35.2px), calc(41.25vw - 39.6px)"
+                      className="h-full w-full object-cover scale-[1.65] translate-y-[2%]"
+                    />
+                  </div>
 
                   {/* subtle name strip on hover/active */}
                   <div
-                    className={`absolute inset-x-0 bottom-0 px-2 py-1 text-[11px] text-black bg-white/80 backdrop-blur
+                    className={`absolute z-10 inset-x-0 bottom-0 px-2 py-1 text-[11px] text-black bg-white/80 backdrop-blur
                                 ${isActive ? "bg-orange-100 text-orange-700" : "opacity-0 group-hover:opacity-100"} transition`}
                   >
                     {m.name}
@@ -172,97 +301,112 @@ const TeamPage: React.FC = () => {
 
         {/* RIGHT: Detail panel; text will not overlap image (reserved padding-right) */}
         {/* RIGHT: Detail panel; grid prevents overlap */}
-<aside
-  aria-label="Member details"
-  className="rounded-2xl ring-1 ring-black/10 bg-gradient-to-b from-white to-orange-50 p-6 md:p-7"
->
-  {/* 1 column on mobile, 2 columns from md+; fixed image column */}
-  <div className="">
-    {/* TEXT (left) */}
-    <div>
-      <h2 className="text-2xl font-extrabold text-blue-600 leading-tight">
-        {selected.name}
-      </h2>
+        <aside
+          aria-label="Member details"
+          className="rounded-2xl ring-1 ring-black/10 bg-gradient-to-b from-white to-orange-50 p-6 md:p-7"
+        >
+          {/* 1 column on mobile, 2 columns from md+; fixed image column */}
+          <div className="">
+            {/* TEXT (left) */}
+            <div>
+              <h2 className="text-2xl font-extrabold text-blue-600 leading-tight">
+                {selected.name}
+              </h2>
 
-      {(selected.boardRole || selected.position) && (
-        <p className="mt-1 text-sm font-semibold text-orange-600">
-          {selected.boardRole || selected.position!="Member of"?selected.position:""}
-        </p>
-      )}
+              {(selected.boardRole || selected.position) && (
+                <p className="mt-1 text-sm font-semibold text-orange-600">
+                  {selected.boardRole || selected.position != "Member of"
+                    ? selected.position
+                    : ""}
+                </p>
+              )}
 
-      {/* {selected.boardRole &&
+              {/* {selected.boardRole &&
         selected.position &&
         selected.position !== selected.boardRole && (
           <p className="mt-1 text-sm text-gray-700">{selected.position}</p>
         )} */}
 
-      {selected.departments?.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {selected.departments.map((d) => (
-            <span
-              key={d}
-              className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
-            >
-              {d}
-            </span>
-          ))}
-        </div>
-      )}
+              {selected.departments?.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {selected.departments.map((d) => (
+                    <span
+                      key={d}
+                      className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
+                    >
+                      {d}
+                    </span>
+                  ))}
+                </div>
+              )}
 
-      {(selected.links?.instagram ||
-        selected.links?.facebook ||
-        selected.links?.linkedin) && (
-        <div className="mt-5 flex items-center gap-4 text-blue-600">
-          {selected.links.instagram && (
-            <a
-              href={selected.links.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-orange-600 transition"
-            >
-              <Instagram size={18} /> <span className="text-sm">Instagram</span>
-            </a>
-          )}
-          {selected.links.facebook && (
-            <a
-              href={selected.links.facebook}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-orange-600 transition"
-            >
-              <Facebook size={18} /> <span className="text-sm">Facebook</span>
-            </a>
-          )}
-          {selected.links.linkedin && (
-            <a
-              href={selected.links.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-orange-600 transition"
-            >
-              <Linkedin size={18} /> <span className="text-sm">LinkedIn</span>
-            </a>
-          )}
-        </div>
-      )}
-    </div>
+              {(selected.links?.instagram ||
+                selected.links?.facebook ||
+                selected.links?.linkedin) && (
+                <div className="mt-5 flex items-center gap-4 text-blue-600">
+                  {selected.links.instagram && (
+                    <a
+                      href={selected.links.instagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-orange-600 transition"
+                    >
+                      <Instagram size={18} />{" "}
+                      <span className="text-sm">Instagram</span>
+                    </a>
+                  )}
+                  {selected.links.facebook && (
+                    <a
+                      href={selected.links.facebook}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-orange-600 transition"
+                    >
+                      <Facebook size={18} />{" "}
+                      <span className="text-sm">Facebook</span>
+                    </a>
+                  )}
+                  {selected.links.linkedin && (
+                    <a
+                      href={selected.links.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-orange-600 transition"
+                    >
+                      <Linkedin size={18} />{" "}
+                      <span className="text-sm">LinkedIn</span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
 
-{/* IMAGE (right) — centered now */}
-<div className="mt-10 flex items-center justify-center">
-  <div className="relative w-[260px] h-[340px] sm:w-[280px] sm:h-[360px] rounded-2xl overflow-hidden ring-2 ring-white shadow-xl bg-white">
-    <CloudinaryImg
-      src={selected.photo}
-      alt={`${selected.name} portrait`}
-      width={320}
-      className="w-full object-cover"
-    />
-    <div className="absolute inset-0 ring-1 ring-black/10 rounded-2xl" />
-  </div>
-</div>
+            {/* IMAGE (right) — centered now */}
+            <div className="mt-6 flex items-center justify-center">
+              <div className="relative aspect-square w-full max-w-[320px] rounded-2xl overflow-hidden ring-2 ring-white shadow-xl bg-white">
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <MemberPreview
+                    key={selected.id}
+                    member={selected}
+                    thumbnailSrc={thumbnailSrc}
+                  />
+                </div>
+                <div className="absolute inset-0 ring-1 ring-black/10 rounded-2xl pointer-events-none" />
+              </div>
+            </div>
+          </div>
+        </aside>
 
-  </div>
-</aside>
-
+        {/* Warm the browser cache for the next likely selection. */}
+        {preloadMember && preloadMember.id !== selected.id && (
+          <div className="hidden" aria-hidden="true">
+            <CloudinaryImg
+              {...previewImageProps}
+              src={preloadMember.photo}
+              alt=""
+            />
+          </div>
+        )}
       </div>
     </div>
   );
