@@ -51,6 +51,7 @@ services:
     environment:
       # Local Docker must return OAuth users to the local frontend even if
       # backend/.env was copied from hosting. Override ports via LOCAL_* only.
+      APP_ENV: dev
       FRONTEND_URL: ${LOCAL_FRONTEND_URL:-http://localhost:5173}
       GOOGLE_REDIRECT_URI: ${LOCAL_GOOGLE_REDIRECT_URI:-http://localhost:4000/api/auth/callback}
     env_file:

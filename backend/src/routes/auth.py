@@ -1,24 +1,23 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from starlette.responses import RedirectResponse
 from src.util.auth import google
 from src.util.permissions import ADMINS
 from src.db.database import SessionLocal
 from src.db.models.user import User
 from fastapi.responses import JSONResponse
-from src.util.jwt import create_access_token
-import os
+from src.util.jwt import (create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES)
+from starlette.config import Config
 
+config = Config(".env")
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
-# Get frontend URL from environment or default to localhost
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
-
+FRONTEND_URL = config("FRONTEND_URL").rstrip("/")
+GOOGLE_REDIRECT_URI = config("GOOGLE_REDIRECT_URI")
+APP_ENV = config("APP_ENV")
 
 @router.get("/login")
 async def login_via_google(request: Request):
-    redirect_uri = request.url_for("auth_callback")
-    print(f"DEBUG: Redirect URI: {redirect_uri}")
-    return await google.authorize_redirect(request, redirect_uri)
+    return await google.authorize_redirect(request, GOOGLE_REDIRECT_URI)
 
 
 @router.get("/callback")
@@ -30,6 +29,11 @@ async def auth_callback(request: Request):
         if not user_info:
             return JSONResponse({"error": "Failed to get user info"}, status_code=400)
 
+        if user_info.get("email_verified") is not True:
+            return JSONResponse(
+                {"error": "Email address is not verified"},
+                status_code=403,
+            )
         db = SessionLocal()
         try:
             user = db.query(User).filter(User.email == user_info["email"]).first()
@@ -62,7 +66,6 @@ async def auth_callback(request: Request):
 
             # Create redirect response to frontend with token in URL
             redirect_url = f"{FRONTEND_URL}/admin?token={access_token}"
-            print(f"DEBUG: Redirecting to: {redirect_url}")
 
             response = RedirectResponse(url=redirect_url, status_code=302)
 
@@ -70,10 +73,10 @@ async def auth_callback(request: Request):
             response.set_cookie(
                 key="auth_token",
                 value=access_token,
-                max_age=7 * 24 * 60 * 60,  # 7 days
+                max_age= ACCESS_TOKEN_EXPIRE_MINUTES * 60,  # 7 days
                 httponly=True,
                 samesite="lax",
-                secure=False,  # Set to True in production with HTTPS
+                secure=(APP_ENV == "prod"),  # Set to True in production with HTTPS
                 path="/",
             )
 
@@ -86,5 +89,12 @@ async def auth_callback(request: Request):
 
         traceback.print_exc()
         return JSONResponse(
-            {"error": f"Authentication failed: {str(e)}"}, status_code=500
+            {
+                "error": (
+                    f"Authentication failed: {str(e)}"
+                    if APP_ENV == "dev"
+                    else "Authentication failed"
+                )
+            },
+            status_code=500,
         )

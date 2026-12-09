@@ -16,20 +16,36 @@ class AuthRedirectTests(unittest.TestCase):
         self.client = TestClient(app, base_url="http://localhost:4000")
         self.addCleanup(self.client.close)
 
-    def test_login_uses_the_local_backend_callback_route(self):
+    def test_login_uses_configured_callback(self):
         from starlette.responses import RedirectResponse
-        authorize = AsyncMock(return_value=RedirectResponse("https://accounts.google.com/test"))
-        with patch.object(auth.google, "authorize_redirect", authorize):
-            response = self.client.get("/api/auth/login", follow_redirects=False)
-        self.assertEqual(response.status_code, 307)
-        callback = authorize.call_args.args[1]
-        self.assertEqual(str(callback), "http://localhost:4000/api/auth/callback")
 
+        callbacks = [
+            "http://localhost:4000/api/auth/callback",
+            "https://api.aubgolympics.com/api/auth/callback",
+        ]
+
+        for callback in callbacks:
+            with self.subTest(callback=callback):
+                authorize = AsyncMock(
+                    return_value=RedirectResponse(
+                        "https://accounts.google.com/test"
+                    )
+                )
+
+                with patch.object(auth, "GOOGLE_REDIRECT_URI", callback), \
+                     patch.object(auth.google, "authorize_redirect", authorize):
+                    response = self.client.get(
+                        "/api/auth/login",
+                        follow_redirects=False,
+                    )
+
+                self.assertEqual(response.status_code, 307)
+                self.assertEqual(authorize.call_args.args[1], callback)
     def callback_location(self, frontend):
         user = SimpleNamespace(email="person@example.com", name="Person", picture=None, role="user")
         database = MagicMock()
         database.query.return_value.filter.return_value.first.return_value = user
-        authorize = AsyncMock(return_value={"userinfo": {"email": user.email, "name": user.name}})
+        authorize = AsyncMock(return_value={"userinfo": {"email": user.email, "name": user.name, "email_verified": True}})
         with patch.object(auth, "FRONTEND_URL", frontend), \
              patch.object(auth, "SessionLocal", return_value=database), \
              patch.object(auth, "create_access_token", return_value="test-token"), \
