@@ -26,7 +26,7 @@ export interface CustomizableFormProps {
   ) => void;
 }
 const fieldStyles =
-  "w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900 placeholder:text-blue-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 transition";
+  "w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)] placeholder:text-blue-400 focus:outline-none focus:ring-2 focus:ring-[color:var(--brand-primary)] transition";
 const urlRegex = /(https?:\/\/[^\s]+)/g;
 
 function renderDescriptionWithLinks(text: string): React.ReactNode {
@@ -53,7 +53,7 @@ function renderDescriptionWithLinks(text: string): React.ReactNode {
         href={url}
         target="_blank"
         rel="noreferrer"
-        className="text-blue-800 underline"
+        className="text-[color:var(--brand-primary)] underline"
       >
         RULES
       </a>,
@@ -227,14 +227,14 @@ const CustomizableForm: React.FC<CustomizableFormProps> = ({
     <section className="w-full flex justify-center py-16 px-4 md:px-0">
       <form
         onSubmit={submit}
-        className="w-full max-w-3xl bg-white/90 border-4 border-black rounded-3xl shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] p-8 md:p-12 space-y-6"
+        className="w-full max-w-3xl bg-white/90 border-4 border-[color:var(--brand-primary)] rounded-3xl shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] p-8 md:p-12 space-y-6"
         style={{ fontFamily: "'Lato', sans-serif" }}
       >
         <div className="text-center space-y-2">
           <h2 className="text-3xl md:text-4xl text-orange-500 font-lilita">
             {sport?.toUpperCase()}
           </h2>
-          <p className="text-blue-800 text-sm md:text-base max-w-xl mx-auto">
+          <p className="text-[color:var(--brand-primary)] text-sm md:text-base max-w-xl mx-auto">
             {renderDescriptionWithLinks(description)}
           </p>
         </div>
@@ -253,7 +253,7 @@ const CustomizableForm: React.FC<CustomizableFormProps> = ({
           </p>
         )}
         <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold tracking-wide uppercase text-blue-900 mb-3">
+          <legend className="text-sm font-semibold tracking-wide uppercase text-[color:var(--brand-primary)] mb-3">
             Select Division
           </legend>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -264,7 +264,7 @@ const CustomizableForm: React.FC<CustomizableFormProps> = ({
               return (
                 <label
                   key={division.id}
-                  className={`cursor-pointer break-words rounded-xl border-2 px-4 py-3 text-sm font-semibold text-blue-900 ${selected.id === division.id ? "border-yellow-400 bg-yellow-100" : "border-blue-200 bg-white"}`}
+                  className={`cursor-pointer break-words rounded-xl border-2 px-4 py-3 text-sm font-semibold text-[color:var(--brand-primary)] ${selected.id === division.id ? "border-[color:var(--brand-accent)] bg-[color:var(--brand-form-tint)]" : "border-[color:var(--brand-form-border)] bg-white"}`}
                 >
                   <input
                     type="radio"
@@ -283,7 +283,7 @@ const CustomizableForm: React.FC<CustomizableFormProps> = ({
                       );
                       setStatus(null);
                     }}
-                    className="mr-2 accent-orange-500"
+                    className="mr-2 accent-[color:var(--brand-primary)]"
                   />
                   {division.name}
                   {available?.waitlist
@@ -304,7 +304,7 @@ const CustomizableForm: React.FC<CustomizableFormProps> = ({
               ["phone", "Phone Number*", "tel", "+359 123 456 789"],
             ] as const
           ).map(([key, label, type, placeholder]) => (
-            <label key={key} className="flex flex-col gap-2 text-blue-900">
+            <label key={key} className="flex flex-col gap-2 text-[color:var(--brand-primary)]">
               <span className="text-sm font-semibold tracking-wide uppercase">
                 {label}
               </span>
@@ -323,7 +323,7 @@ const CustomizableForm: React.FC<CustomizableFormProps> = ({
         </div>
         {maxTeammates > 0 && (
           <div className="space-y-3">
-            <label className="flex flex-col gap-2 text-blue-900">
+            <label className="flex flex-col gap-2 text-[color:var(--brand-primary)]">
               <span className="text-sm font-semibold tracking-wide uppercase">
                 Team Name*
               </span>
@@ -336,7 +336,7 @@ const CustomizableForm: React.FC<CustomizableFormProps> = ({
               />
             </label>
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold uppercase tracking-wide text-blue-900">
+              <span className="text-sm font-semibold uppercase tracking-wide text-[color:var(--brand-primary)]">
                 Teammates ({maxTeammates})
               </span>
               <span className="text-sm text-red-600">
@@ -374,7 +374,7 @@ const CustomizableForm: React.FC<CustomizableFormProps> = ({
         <button
           type="submit"
           disabled={submitting || selectedCapacity?.closed}
-          className="w-full px-6 py-4 bg-yellow-400 text-blue-900 font-bold uppercase tracking-[0.2em] rounded-2xl border-2 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,0.2)] hover:bg-yellow-300 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full px-6 py-4 bg-[color:var(--brand-primary)] text-[color:var(--brand-light)] font-bold uppercase tracking-[0.2em] rounded-2xl border-2 border-[color:var(--brand-primary)] shadow-[6px_6px_0px_0px_rgba(0,0,0,0.2)] hover:bg-[color:var(--brand-primary-dark)] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {submitting ? "Submitting..." : "Submit"}
         </button>
