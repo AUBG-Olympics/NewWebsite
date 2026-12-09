@@ -212,24 +212,24 @@ const SponsorsAdmin: React.FC = () => {
   const uiTiers = useMemo(() => tiers, [tiers]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-orange-100 to-orange-200 py-16 px-4">
+    <div className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-tint)] to-[color:var(--brand-light)] py-16 px-4">
       <div className="max-w-6xl mx-auto">
         <button
           onClick={() => navigate("/admin")}
-          className="mb-6 px-4 py-2 bg-white text-blue-900 rounded-lg hover:bg-blue-50 hover:text-blue-700 font-semibold flex items-center gap-2 transition-colors"
+          className="mb-6 px-4 py-2 bg-white text-[color:var(--brand-primary)] rounded-lg hover:bg-[color:var(--brand-form-tint)] hover:text-[color:var(--brand-primary-dark)] font-semibold flex items-center gap-2 transition-colors"
           style={{ fontFamily: "'Lato', sans-serif" }}
         >
           ← Back to Admin Panel
         </button>
 
-        <div className="bg-white/90 border-4 border-black rounded-3xl shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] p-6 md:p-12">
+        <div className="bg-white/90 border-4 border-[color:var(--brand-primary)] rounded-3xl shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] p-6 md:p-12">
           <div className="flex flex-col gap-4 md:flex-row md:justify-between md:items-center mb-8">
-            <h1 className="text-4xl md:text-5xl text-blue-900" style={{ fontFamily: "'Permanent Marker', cursive" }}>
+            <h1 className="text-4xl md:text-5xl text-[color:var(--brand-primary)]" style={{ fontFamily: "'Permanent Marker', cursive" }}>
               Sponsors
             </h1>
             <button
               onClick={() => setShowAddTier(true)}
-              className="px-6 py-3 bg-yellow-400 text-blue-900 font-bold uppercase tracking-wide rounded-xl border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] hover:bg-yellow-300 transition"
+              className="px-6 py-3 bg-[color:var(--brand-primary)] text-[color:var(--brand-light)] font-bold uppercase tracking-wide rounded-xl border-2 border-[color:var(--brand-primary)] shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] hover:bg-[color:var(--brand-primary-dark)] transition"
               style={{ fontFamily: "'Lato', sans-serif" }}
             >
               + Add Tier
@@ -237,49 +237,49 @@ const SponsorsAdmin: React.FC = () => {
           </div>
 
           {loading ? (
-            <p className="text-blue-900">Loading…</p>
+            <p className="text-[color:var(--brand-primary)]">Loading…</p>
           ) : error ? (
             <p className="text-red-700">{error}</p>
           ) : null}
 
           {showAddTier && (
-            <div className="mb-8 p-6 bg-blue-50 rounded-xl border-2 border-blue-200">
-              <h2 className="text-2xl font-bold text-blue-900 mb-4">Add Tier</h2>
+            <div className="mb-8 p-6 bg-[color:var(--brand-form-tint)] rounded-xl border-2 border-[color:var(--brand-form-border)]">
+              <h2 className="text-2xl font-bold text-[color:var(--brand-primary)] mb-4">Add Tier</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <label className="text-sm font-semibold text-blue-900">
+                <label className="text-sm font-semibold text-[color:var(--brand-primary)]">
                   Key
                   <input
-                    className="mt-2 w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900"
+                    className="mt-2 w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)]"
                     value={tierDraft.key}
                     onChange={(e) => setTierDraft((p) => ({ ...p, key: e.target.value }))}
                     placeholder="e.g. financial"
                   />
                 </label>
-                <label className="text-sm font-semibold text-blue-900">
+                <label className="text-sm font-semibold text-[color:var(--brand-primary)]">
                   Label
                   <input
-                    className="mt-2 w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900"
+                    className="mt-2 w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)]"
                     value={tierDraft.label}
                     onChange={(e) => setTierDraft((p) => ({ ...p, label: e.target.value }))}
                     placeholder="e.g. Financial Sponsors"
                   />
                 </label>
-                <label className="text-sm font-semibold text-blue-900">
+                <label className="text-sm font-semibold text-[color:var(--brand-primary)]">
                   Columns
                   <input
                     type="number"
                     min={1}
-                    className="mt-2 w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900"
+                    className="mt-2 w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)]"
                     value={tierDraft.columns}
                     onChange={(e) => setTierDraft((p) => ({ ...p, columns: Number(e.target.value) }))}
                   />
                 </label>
-                <label className="text-sm font-semibold text-blue-900">
+                <label className="text-sm font-semibold text-[color:var(--brand-primary)]">
                   Logo max width
                   <input
                     type="number"
                     min={1}
-                    className="mt-2 w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900"
+                    className="mt-2 w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)]"
                     value={tierDraft.logo_max_width}
                     onChange={(e) => setTierDraft((p) => ({ ...p, logo_max_width: Number(e.target.value) }))}
                   />
@@ -288,13 +288,13 @@ const SponsorsAdmin: React.FC = () => {
               <div className="mt-4 flex gap-3">
                 <button
                   onClick={() => createTier().catch((e) => alert(e instanceof Error ? e.message : "Failed"))}
-                  className="px-6 py-3 bg-yellow-400 text-blue-900 font-bold uppercase tracking-wide rounded-xl border-2 border-black"
+                  className="px-6 py-3 bg-[color:var(--brand-primary)] text-[color:var(--brand-light)] font-bold uppercase tracking-wide rounded-xl border-2 border-[color:var(--brand-primary)]"
                 >
                   Save Tier
                 </button>
                 <button
                   onClick={() => setShowAddTier(false)}
-                  className="px-6 py-3 bg-gray-200 text-blue-900 font-bold uppercase tracking-wide rounded-xl border-2 border-black"
+                  className="px-6 py-3 bg-gray-200 text-[color:var(--brand-primary)] font-bold uppercase tracking-wide rounded-xl border-2 border-[color:var(--brand-primary)]"
                 >
                   Cancel
                 </button>
@@ -304,22 +304,22 @@ const SponsorsAdmin: React.FC = () => {
 
           <div className="space-y-6">
             {uiTiers.map((t) => (
-              <section key={t.id} className="p-5 bg-white border-2 border-black rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)]">
+              <section key={t.id} className="p-5 bg-white border-2 border-[color:var(--brand-primary)] rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)]">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-2xl font-bold text-blue-900">{t.label}</h3>
+                    <h3 className="text-2xl font-bold text-[color:var(--brand-primary)]">{t.label}</h3>
                   </div>
                   <div className="flex gap-2">
                     <button
                       onClick={() => openAddSponsor(t.key)}
-                      className="px-4 py-2 bg-blue-400 text-white font-semibold rounded-lg border-2 border-black hover:bg-blue-500 transition"
+                      className="px-4 py-2 bg-[color:var(--brand-primary)] text-white font-semibold rounded-lg border-2 border-[color:var(--brand-primary)] hover:bg-[color:var(--brand-primary-dark)] transition"
                       title="Add sponsor"
                     >
                       +
                     </button>
                     <button
                       onClick={() => deleteTier(t).catch((e) => alert(e instanceof Error ? e.message : "Failed"))}
-                      className="px-4 py-2 bg-red-400 text-white font-semibold rounded-lg border-2 border-black hover:bg-red-500 transition"
+                      className="px-4 py-2 bg-red-400 text-white font-semibold rounded-lg border-2 border-[color:var(--brand-primary)] hover:bg-red-500 transition"
                       title="Delete tier"
                     >
                       Delete
@@ -334,7 +334,7 @@ const SponsorsAdmin: React.FC = () => {
                     (sponsorsByTier[t.key] || []).map((s) => (
                       <div
                         key={s.id}
-                        className="group inline-flex h-10 items-center gap-2 overflow-hidden rounded-full border border-black/20 bg-blue-50 px-3 text-sm leading-none text-blue-900 whitespace-nowrap"
+                        className="group inline-flex h-10 items-center gap-2 overflow-hidden rounded-full border border-black/20 bg-[color:var(--brand-form-tint)] px-3 text-sm leading-none text-[color:var(--brand-primary)] whitespace-nowrap"
                       >
                         <span className="font-semibold min-w-0 truncate max-w-[14rem]">{s.name}</span>
                         <button
@@ -363,25 +363,25 @@ const SponsorsAdmin: React.FC = () => {
       {showDrawer && (
         <div className="fixed inset-0 z-50">
           <div className="absolute inset-0 bg-black/40" onClick={closeDrawer} />
-          <aside className="absolute right-0 top-0 h-full w-full max-w-md bg-white border-l-4 border-black p-6 overflow-y-auto">
-            <h2 className="text-2xl font-bold text-blue-900 mb-4">
+          <aside className="absolute right-0 top-0 h-full w-full max-w-md bg-white border-l-4 border-[color:var(--brand-primary)] p-6 overflow-y-auto">
+            <h2 className="text-2xl font-bold text-[color:var(--brand-primary)] mb-4">
               {editingSponsor ? "Edit Sponsor" : "Add Sponsor"}
             </h2>
 
             <div className="space-y-4">
-              <label className="block text-sm font-semibold text-blue-900">
+              <label className="block text-sm font-semibold text-[color:var(--brand-primary)]">
                 Name
                 <input
-                  className="mt-2 w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900"
+                  className="mt-2 w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)]"
                   value={sponsorDraft.name}
                   onChange={(e) => setSponsorDraft((p) => ({ ...p, name: e.target.value }))}
                 />
               </label>
 
-              <label className="block text-sm font-semibold text-blue-900">
+              <label className="block text-sm font-semibold text-[color:var(--brand-primary)]">
                 Tier
                 <input
-                  className="mt-2 w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900"
+                  className="mt-2 w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)]"
                   value={sponsorDraft.tier}
                   onChange={(e) => setSponsorDraft((p) => ({ ...p, tier: e.target.value }))}
                 />
@@ -390,17 +390,17 @@ const SponsorsAdmin: React.FC = () => {
                 </p>
               </label>
 
-              <label className="block text-sm font-semibold text-blue-900">
+              <label className="block text-sm font-semibold text-[color:var(--brand-primary)]">
                 URL
                 <input
-                  className="mt-2 w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900"
+                  className="mt-2 w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)]"
                   value={sponsorDraft.url}
                   onChange={(e) => setSponsorDraft((p) => ({ ...p, url: e.target.value }))}
                   placeholder="https://example.com"
                 />
               </label>
 
-              <label className="block text-sm font-semibold text-blue-900">
+              <label className="block text-sm font-semibold text-[color:var(--brand-primary)]">
                 Logo
                 <div className="mt-2 space-y-3">
                   <input
@@ -410,7 +410,7 @@ const SponsorsAdmin: React.FC = () => {
                       const file = e.target.files?.[0];
                       if (file) uploadLogoToCloudinary(file);
                     }}
-                    className="w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900"
+                    className="w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)]"
                     disabled={logoUploading}
                   />
 
@@ -420,7 +420,7 @@ const SponsorsAdmin: React.FC = () => {
 
                   <div className="flex items-center gap-3">
                     {sponsorDraft.logo ? (
-                      <span className="text-xs text-blue-700 break-all">
+                      <span className="text-xs text-[color:var(--brand-primary)] break-all">
                         {sponsorDraft.logo}
                       </span>
                     ) : (
@@ -436,14 +436,14 @@ const SponsorsAdmin: React.FC = () => {
                           setSponsorDraft((p) => ({ ...p, logo: null }));
                           setLogoPreviewUrl(null);
                         }}
-                        className="ml-auto px-3 py-2 bg-gray-200 text-blue-900 font-bold rounded-lg border-2 border-black"
+                        className="ml-auto px-3 py-2 bg-gray-200 text-[color:var(--brand-primary)] font-bold rounded-lg border-2 border-[color:var(--brand-primary)]"
                       >
                         Remove logo
                       </button>
                     ) : null}
                   </div>
 
-                  <div className="rounded-xl border-2 border-black bg-white p-3">
+                  <div className="rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-3">
                     {logoPreviewUrl ? (
                       <img
                         src={logoPreviewUrl}
@@ -469,13 +469,13 @@ const SponsorsAdmin: React.FC = () => {
               <div className="flex gap-3 pt-2">
                 <button
                   onClick={() => saveSponsor().catch((e) => alert(e instanceof Error ? e.message : "Failed"))}
-                  className="flex-1 px-6 py-3 bg-yellow-400 text-blue-900 font-bold uppercase tracking-wide rounded-xl border-2 border-black"
+                  className="flex-1 px-6 py-3 bg-[color:var(--brand-primary)] text-[color:var(--brand-light)] font-bold uppercase tracking-wide rounded-xl border-2 border-[color:var(--brand-primary)]"
                 >
                   Save
                 </button>
                 <button
                   onClick={closeDrawer}
-                  className="flex-1 px-6 py-3 bg-gray-200 text-blue-900 font-bold uppercase tracking-wide rounded-xl border-2 border-black"
+                  className="flex-1 px-6 py-3 bg-gray-200 text-[color:var(--brand-primary)] font-bold uppercase tracking-wide rounded-xl border-2 border-[color:var(--brand-primary)]"
                 >
                   Cancel
                 </button>

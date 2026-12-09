@@ -66,16 +66,16 @@ const ChallengePage: React.FC = () => {
 
   if (loading) {
     return (
-      <section className="min-h-screen bg-gradient-to-b from-[#e3772c] via-orange-200 to-orange-100 flex items-center justify-center">
-        <p className="text-blue-900 text-lg">Loading...</p>
+      <section className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-wash)] via-[color:var(--brand-light)] to-[color:var(--brand-form-tint)] flex items-center justify-center">
+        <p className="text-[color:var(--brand-primary)] text-lg">Loading...</p>
       </section>
     );
   }
 
   if (error || !event) {
     return (
-      <section className="min-h-screen bg-gradient-to-b from-[#e3772c] via-orange-200 to-orange-100 flex items-center justify-center">
-        <div className="text-center text-blue-900">
+      <section className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-wash)] via-[color:var(--brand-light)] to-[color:var(--brand-form-tint)] flex items-center justify-center">
+        <div className="text-center text-[color:var(--brand-primary)]">
           <p className="text-lg mb-2">
             {error || "No event found. Please contact an administrator."}
           </p>
@@ -87,14 +87,14 @@ const ChallengePage: React.FC = () => {
   const isWaitlist = Boolean(capacityInfo?.waitlist);
 
   return (
-    <section className="min-h-screen bg-gradient-to-b from-[#e3772c] via-orange-200 to-orange-100">
+    <section className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-wash)] via-[color:var(--brand-light)] to-[color:var(--brand-form-tint)]">
       {isFull && !isWaitlist ? (
         <div className="w-full flex justify-center py-16 px-4">
           <div className="max-w-3xl w-full bg-white/90 border-4 border-red-500 rounded-3xl shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] p-8 md:p-12 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-red-600 mb-4">
               The cap has already been filled
             </h2>
-            <p className="text-blue-900">
+            <p className="text-[color:var(--brand-primary)]">
               Registration for this event is no longer available.
             </p>
           </div>
@@ -107,7 +107,7 @@ const ChallengePage: React.FC = () => {
                 <h2 className="text-xl md:text-2xl font-bold text-orange-700 mb-2">
                   Cap filled — you are signing up for the waitlist
                 </h2>
-                <p className="text-blue-900">
+                <p className="text-[color:var(--brand-primary)]">
                   Please submit the form below to join the waitlist.
                 </p>
               </div>

@@ -45,20 +45,20 @@ const RegistrationSuccessPage: React.FC = () => {
 
   if (loading) {
     return (
-      <section className="min-h-screen bg-gradient-to-b from-[#e3772c] via-orange-200 to-orange-100 flex items-center justify-center">
-        <p className="text-blue-900 text-lg">Loading...</p>
+      <section className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-wash)] via-[color:var(--brand-light)] to-[color:var(--brand-form-tint)] flex items-center justify-center">
+        <p className="text-[color:var(--brand-primary)] text-lg">Loading...</p>
       </section>
     );
   }
 
   if (error || !event) {
     return (
-      <section className="min-h-screen bg-gradient-to-b from-[#e3772c] via-orange-200 to-orange-100 flex items-center justify-center">
-        <div className="text-center text-blue-900 bg-white p-6 rounded-lg shadow-md">
+      <section className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-wash)] via-[color:var(--brand-light)] to-[color:var(--brand-form-tint)] flex items-center justify-center">
+        <div className="text-center text-[color:var(--brand-primary)] bg-white p-6 rounded-lg shadow-md">
           <p className="text-lg mb-4">{error || "Event not found"}</p>
           <button
             onClick={() => navigate("/dday")}
-            className="px-6 py-2 bg-white text-blue-900 rounded-lg hover:bg-blue-50 transition-colors font-semibold"
+            className="px-6 py-2 bg-white text-[color:var(--brand-primary)] rounded-lg hover:bg-[color:var(--brand-form-tint)] transition-colors font-semibold"
           >
             Back to D-Day
           </button>
@@ -70,21 +70,21 @@ const RegistrationSuccessPage: React.FC = () => {
   const link = event.whatsapp_link || "";
 
   return (
-    <section className="min-h-screen bg-gradient-to-b from-[#e3772c] via-orange-200 to-orange-100">
+    <section className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-wash)] via-[color:var(--brand-light)] to-[color:var(--brand-form-tint)]">
       <div className="container mx-auto px-4 py-12 flex flex-col items-center">
-        <div className="max-w-3xl w-full bg-white/90 border-4 border-black rounded-3xl shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] p-8 md:p-12 text-center">
+        <div className="max-w-3xl w-full bg-white/90 border-4 border-[color:var(--brand-primary)] rounded-3xl shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] p-8 md:p-12 text-center">
           <h2 className="text-3xl md:text-4xl text-green-700 font-bold mb-6">
             Registration successful
           </h2>
 
-          <p className="text-blue-900 text-base md:text-lg">
+          <p className="text-[color:var(--brand-primary)] text-base md:text-lg">
             Registration successful, please join the whatsapp group:{" "}
             {link ? (
               <a
                 href={link}
                 target="_blank"
                 rel="noreferrer"
-                className="text-blue-800 underline break-all"
+                className="text-[color:var(--brand-primary)] underline break-all"
               >
                 {link}
               </a>
@@ -95,7 +95,7 @@ const RegistrationSuccessPage: React.FC = () => {
 
           <button
             onClick={() => navigate("/dday")}
-            className="mt-8 px-6 py-3 bg-yellow-400 text-blue-900 font-bold uppercase tracking-wide rounded-xl border-2 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,0.2)] transition hover:bg-yellow-300"
+            className="mt-8 px-6 py-3 bg-[color:var(--brand-primary)] text-[color:var(--brand-light)] font-bold uppercase tracking-wide rounded-xl border-2 border-[color:var(--brand-primary)] shadow-[6px_6px_0px_0px_rgba(0,0,0,0.2)] transition hover:bg-[color:var(--brand-primary-dark)]"
           >
             sign up for another sport
           </button>

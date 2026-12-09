@@ -19,10 +19,10 @@ const AdminButton: React.FC<AdminButtonProps> = ({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`relative p-6 rounded-2xl border-4 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)] transition-all ${
+      className={`relative p-6 rounded-2xl border-4 border-[color:var(--brand-primary)] shadow-[8px_8px_0px_0px_rgba(0,0,0,0.2)] transition-all ${
         disabled
           ? "bg-gray-200 text-gray-500 cursor-not-allowed opacity-60"
-          : "bg-white text-blue-900 hover:bg-yellow-50 hover:shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] hover:-translate-y-1"
+          : "bg-white text-[color:var(--brand-primary)] hover:bg-[color:var(--brand-form-tint)] hover:shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] hover:-translate-y-1"
       }`}
       style={{ fontFamily: "'Lato', sans-serif" }}
     >
@@ -37,7 +37,7 @@ const AdminButton: React.FC<AdminButtonProps> = ({
       >
         {title}
       </h3>
-      <p className="text-sm text-blue-700">{description}</p>
+      <p className="text-sm text-[color:var(--brand-primary)]">{description}</p>
     </button>
   );
 };
@@ -50,16 +50,16 @@ const AdminPanel: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-orange-100 to-orange-200 py-16 px-4">
+    <div className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-tint)] to-[color:var(--brand-light)] py-16 px-4">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-12">
           <h1
-            className="text-5xl md:text-6xl text-blue-900 mb-4"
+            className="text-5xl md:text-6xl text-[color:var(--brand-primary)] mb-4"
             style={{ fontFamily: "'Permanent Marker', cursive" }}
           >
             Admin Panel
           </h1>
-          <p className="text-blue-700 text-lg" style={{ fontFamily: "'Lato', sans-serif" }}>
+          <p className="text-[color:var(--brand-primary)] text-lg" style={{ fontFamily: "'Lato', sans-serif" }}>
             Manage your website settings and content
           </p>
         </div>

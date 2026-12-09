@@ -14,7 +14,7 @@ interface EventData {
   divisions?: Division[];
 }
 
-const inputClass = "w-full rounded-xl border-2 border-black px-4 py-3 bg-white text-blue-900";
+const inputClass = "w-full rounded-xl border-2 border-[color:var(--brand-primary)] px-4 py-3 bg-white text-[color:var(--brand-primary)]";
 
 const ChallengingWednesday: React.FC = () => {
   const navigate = useNavigate();
@@ -94,40 +94,40 @@ const ChallengingWednesday: React.FC = () => {
     } finally { setSaving(false); }
   };
 
-  if (loading) return <div className="min-h-screen bg-gradient-to-b from-orange-100 to-orange-200 flex items-center justify-center"><p className="text-blue-900 text-lg">Loading...</p></div>;
+  if (loading) return <div className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-tint)] to-[color:var(--brand-light)] flex items-center justify-center"><p className="text-[color:var(--brand-primary)] text-lg">Loading...</p></div>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-orange-100 to-orange-200 py-16 px-4">
+    <div className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-tint)] to-[color:var(--brand-light)] py-16 px-4">
       <div className="max-w-4xl mx-auto">
-        <button onClick={() => navigate("/admin")} className="mb-6 px-4 py-2 bg-white text-blue-900 rounded-lg hover:bg-blue-50 font-semibold">← Back to Admin Panel</button>
-        <form onSubmit={save} className="bg-white/90 border-4 border-black rounded-3xl shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] p-8 md:p-12 space-y-6">
-          <h1 className="text-4xl md:text-5xl text-blue-900 mb-8" style={{ fontFamily: "'Permanent Marker', cursive" }}>Challenging Wednesday Settings</h1>
+        <button onClick={() => navigate("/admin")} className="mb-6 px-4 py-2 bg-white text-[color:var(--brand-primary)] rounded-lg hover:bg-[color:var(--brand-form-tint)] font-semibold">← Back to Admin Panel</button>
+        <form onSubmit={save} className="bg-white/90 border-4 border-[color:var(--brand-primary)] rounded-3xl shadow-[12px_12px_0px_0px_rgba(0,0,0,0.2)] p-8 md:p-12 space-y-6">
+          <h1 className="text-4xl md:text-5xl text-[color:var(--brand-primary)] mb-8" style={{ fontFamily: "'Permanent Marker', cursive" }}>Challenging Wednesday Settings</h1>
           {message && <div role="status" className={`p-4 rounded-xl border-2 ${message.type === "success" ? "bg-green-100 border-green-400 text-green-800" : "bg-red-100 border-red-400 text-red-800"}`}>{message.text}</div>}
           {!event ? <p className="text-red-700">Event settings could not be loaded. Refresh to try again.</p> : <>
-            <div className="flex items-center justify-between p-4 bg-yellow-50 rounded-xl border-2 border-yellow-300">
-              <div><label htmlFor="challenge-enabled" className="text-lg font-semibold text-blue-900">Enable Challenging Wednesday Button</label><p className="text-sm text-blue-700">Show or hide the Challenging Wednesday link in the navigation</p></div>
+            <div className="flex items-center justify-between p-4 bg-[color:var(--brand-form-tint)] rounded-xl border-2 border-[color:var(--brand-accent)]">
+              <div><label htmlFor="challenge-enabled" className="text-lg font-semibold text-[color:var(--brand-primary)]">Enable Challenging Wednesday Button</label><p className="text-sm text-[color:var(--brand-primary)]">Show or hide the Challenging Wednesday link in the navigation</p></div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input id="challenge-enabled" type="checkbox" checked={enabled} onChange={(change) => setEnabled(change.target.checked)} className="sr-only peer" />
-                <div className="w-14 h-7 bg-gray-200 peer-focus:ring-4 peer-focus:ring-yellow-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-yellow-400" />
+                <div className="w-14 h-7 bg-gray-200 peer-focus:ring-4 peer-focus:ring-[color:var(--brand-primary)] rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-[color:var(--brand-primary)]" />
               </label>
             </div>
-            <div className="space-y-4 p-6 bg-blue-50 rounded-xl border-2 border-blue-200">
-              <h2 className="text-2xl font-bold text-blue-900">Event Parameters</h2>
-              <label className="block text-sm font-semibold text-blue-900">Event Name
+            <div className="space-y-4 p-6 bg-[color:var(--brand-form-tint)] rounded-xl border-2 border-[color:var(--brand-form-border)]">
+              <h2 className="text-2xl font-bold text-[color:var(--brand-primary)]">Event Parameters</h2>
+              <label className="block text-sm font-semibold text-[color:var(--brand-primary)]">Event Name
                 <input required minLength={2} maxLength={100} value={event.name} onChange={(change) => setEvent({ ...event, name: change.target.value })} className={`mt-2 ${inputClass}`} />
               </label>
-              <label className="block text-sm font-semibold text-blue-900">Description
+              <label className="block text-sm font-semibold text-[color:var(--brand-primary)]">Description
                 <textarea rows={4} maxLength={500} value={event.description || ""} onChange={(change) => setEvent({ ...event, description: change.target.value })} className={`mt-2 ${inputClass}`} />
               </label>
-              <label className="block text-sm font-semibold text-blue-900">Date
+              <label className="block text-sm font-semibold text-[color:var(--brand-primary)]">Date
                 <input type="date" value={event.date?.split("T")[0] || ""} onChange={(change) => setEvent({ ...event, date: change.target.value || null })} className={`mt-2 ${inputClass}`} />
               </label>
-              <label className="block text-sm font-semibold text-blue-900">WhatsApp Link (optional)
+              <label className="block text-sm font-semibold text-[color:var(--brand-primary)]">WhatsApp Link (optional)
                 <input value={event.whatsapp_link || ""} onChange={(change) => setEvent({ ...event, whatsapp_link: change.target.value })} className={`mt-2 ${inputClass}`} />
               </label>
               <DivisionEditor divisions={divisions} onChange={setDivisions} />
             </div>
-            <button type="submit" disabled={saving || !apiCompatible} className="w-full px-6 py-4 bg-yellow-400 text-blue-900 font-bold uppercase tracking-[0.2em] rounded-2xl border-2 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,0.2)] hover:bg-yellow-300 disabled:opacity-50 disabled:cursor-not-allowed">{saving ? "Saving..." : "Save Settings"}</button>
+            <button type="submit" disabled={saving || !apiCompatible} className="w-full px-6 py-4 bg-[color:var(--brand-primary)] text-[color:var(--brand-light)] font-bold uppercase tracking-[0.2em] rounded-2xl border-2 border-[color:var(--brand-primary)] shadow-[6px_6px_0px_0px_rgba(0,0,0,0.2)] hover:bg-[color:var(--brand-primary-dark)] disabled:opacity-50 disabled:cursor-not-allowed">{saving ? "Saving..." : "Save Settings"}</button>
           </>}
         </form>
       </div>

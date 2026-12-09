@@ -82,22 +82,22 @@ const SignupFormPage: React.FC = () => {
 
   if (loading) {
     return (
-      <section className="min-h-screen bg-gradient-to-b from-[#e3772c] via-orange-200 to-orange-100 flex items-center justify-center">
-        <p className="text-blue-900 text-lg">Loading...</p>
+      <section className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-wash)] via-[color:var(--brand-light)] to-[color:var(--brand-form-tint)] flex items-center justify-center">
+        <p className="text-[color:var(--brand-primary)] text-lg">Loading...</p>
       </section>
     );
   }
 
   if (error || !event) {
     return (
-      <section className="min-h-screen bg-gradient-to-b from-[#e3772c] via-orange-200 to-orange-100 flex items-center justify-center">
-        <div className="text-center text-blue-900 bg-white p-6 rounded-lg shadow-md">
+      <section className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-wash)] via-[color:var(--brand-light)] to-[color:var(--brand-form-tint)] flex items-center justify-center">
+        <div className="text-center text-[color:var(--brand-primary)] bg-white p-6 rounded-lg shadow-md">
           <p className="text-lg mb-4">
             {error || "Event not found. Please contact an administrator."}
           </p>
           <button
             onClick={() => navigate("/dday")}
-            className="mt-4 px-6 py-2 bg-white text-blue-900 rounded-lg hover:bg-blue-50 transition-colors font-semibold"
+            className="mt-4 px-6 py-2 bg-white text-[color:var(--brand-primary)] rounded-lg hover:bg-[color:var(--brand-form-tint)] transition-colors font-semibold"
           >
             Back to Events
           </button>
@@ -109,14 +109,14 @@ const SignupFormPage: React.FC = () => {
   const isWaitlist = Boolean(capacityInfo?.waitlist);
 
   return (
-    <section className="min-h-screen bg-gradient-to-b from-[#e3772c] via-orange-200 to-orange-100">
+    <section className="min-h-screen brand-public bg-gradient-to-b from-[color:var(--brand-form-wash)] via-[color:var(--brand-light)] to-[color:var(--brand-form-tint)]">
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-5xl mx-auto mb-6">
           <SponsorCarousel />
         </div>
         <button
           onClick={() => navigate("/dday")}
-          className="mb-6 px-4 py-2 bg-white text-blue-900 rounded-lg hover:bg-blue-50 hover:text-blue-700 font-semibold flex items-center gap-2 transition-colors"
+          className="mb-6 px-4 py-2 bg-white text-[color:var(--brand-primary)] rounded-lg hover:bg-[color:var(--brand-form-tint)] hover:text-[color:var(--brand-primary-dark)] font-semibold flex items-center gap-2 transition-colors"
         >
           ← Back to Events
         </button>
@@ -125,7 +125,7 @@ const SignupFormPage: React.FC = () => {
             <h2 className="text-2xl md:text-3xl font-bold text-red-600 mb-4">
               The cap has already been filled
             </h2>
-            <p className="text-blue-900">
+            <p className="text-[color:var(--brand-primary)]">
               Registration for this event is no longer available.
             </p>
           </div>

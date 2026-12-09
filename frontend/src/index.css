@@ -207,3 +207,10 @@ button:focus-visible {
   width: max-content;
   animation: sponsor-marquee 45s linear infinite;
 }
+
+/* Seasonal administration and registration surfaces. */
+:root {
+  --brand-form-tint: color-mix(in srgb, var(--brand-primary) 6%, white);
+  --brand-form-wash: color-mix(in srgb, var(--brand-primary) 18%, var(--brand-light));
+  --brand-form-border: color-mix(in srgb, var(--brand-primary) 42%, white);
+}
