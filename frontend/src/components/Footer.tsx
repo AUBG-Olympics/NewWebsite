@@ -22,13 +22,13 @@ const Footer: React.FC = () => {
   // Check current path
   const isSponsorsPage = location.pathname === "/sponsors";
 
-  const bgColor = isSponsorsPage ? "bg-black" : "bg-blue-600";
-  const textColor = isSponsorsPage ? "text-blue-400" : "text-white";
-  const hoverText = isSponsorsPage ? "hover:text-blue-200" : "hover:text-gray-200";
+  const bgColor = isSponsorsPage ? "bg-black" : "bg-[color:var(--brand-light)]";
+  const textColor = isSponsorsPage ? "text-[color:var(--brand-light)]" : "text-[color:var(--brand-primary)]";
+  const hoverText = isSponsorsPage ? "hover:text-white hover:underline" : "hover:text-[color:var(--brand-primary-dark)] hover:underline";
 
   return (
     <footer
-      className={`${bgColor} ${textColor} py-8 shadow-inner transition-colors duration-300`}
+      className={`brand-public ${bgColor} ${textColor} py-8 border-t border-[color:var(--brand-accent)] shadow-inner transition-colors duration-300`}
     >
       <div className="container mx-auto flex flex-col md:flex-row items-center justify-between px-6 gap-6">
         {/* Left side: copyright */}
@@ -48,7 +48,7 @@ const Footer: React.FC = () => {
             href="https://www.instagram.com/aubg_olympics"
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex items-center gap-2 hover:text-pink-500 ${textColor} transition`}
+            className={`flex items-center gap-2 ${hoverText} ${textColor} transition`}
           >
             <Instagram size={18} /> <span className="hidden sm:inline">Instagram</span>
           </a>
@@ -56,7 +56,7 @@ const Footer: React.FC = () => {
             href="https://www.tiktok.com/@aubgolympics"
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex items-center gap-2 hover:text-[#FE2C55] ${textColor} transition`}
+            className={`flex items-center gap-2 ${hoverText} ${textColor} transition`}
           >
             <TikTokIcon size={18} /> <span className="hidden sm:inline">TikTok</span>
           </a>
@@ -64,7 +64,7 @@ const Footer: React.FC = () => {
             href="https://www.facebook.com/AUBGOlympics/?locale=bg_BG"
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex items-center gap-2 hover:text-blue-900 ${textColor} transition`}
+            className={`flex items-center gap-2 ${hoverText} ${textColor} transition`}
           >
             <Facebook size={18} /> <span className="hidden sm:inline">Facebook</span>
           </a>

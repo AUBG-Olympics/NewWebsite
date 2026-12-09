@@ -6,7 +6,7 @@ const SectionHeading: React.FC<{
   title: string;
   blurb?: string;
   color?: string;
-}> = ({ title, blurb, color = "#ea580c" }) => (
+}> = ({ title, blurb, color = "var(--brand-light)" }) => (
   <div className="text-center mb-6">
     <h2
       className="text-2xl md:text-4xl font-extrabold tracking-tight"
@@ -15,7 +15,7 @@ const SectionHeading: React.FC<{
       {title}
     </h2>
     {blurb ? (
-      <p className="mt-2 text-yellow-300/90 text-sm md:text-base">{blurb}</p>
+      <p className="mt-2 text-[color:var(--brand-light)] text-sm md:text-base">{blurb}</p>
     ) : null}
   </div>
 );
@@ -70,9 +70,9 @@ const SponsorsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-blue-500 via-orange-400 to-black overflow-hidden">
+    <div className="brand-public relative min-h-screen bg-gradient-to-b from-[color:var(--brand-primary)] via-[color:var(--brand-primary-dark)] to-black overflow-hidden">
       {/* BACKGROUND IMAGES */}
-      <div className="absolute inset-0 flex flex-col gap-12 opacity-60">
+      <div className="absolute inset-0 flex flex-col gap-12 opacity-40">
         {[
           "/assets/whiteImage.JPG",
           "/assets/orangeImage.JPG",
@@ -103,7 +103,7 @@ const SponsorsPage: React.FC = () => {
       {/* HERO */}
       <section className="relative z-10">
         <div className="relative mx-auto max-w-7xl px-6 pt-16 pb-12 md:pt-24 md:pb-16">
-          <h1 className="text-4xl md:text-5xl font-extrabold text-blue-500 text-center drop-shadow">
+          <h1 className="text-4xl md:text-5xl font-extrabold text-[color:var(--brand-light)] text-center drop-shadow">
             OUR SPONSORS
           </h1>
         </div>
@@ -112,7 +112,7 @@ const SponsorsPage: React.FC = () => {
       {/* TIERS */}
       <main className="relative z-10 mx-auto max-w-7xl px-6 pb-20">
         {loading ? (
-          <p className="text-center text-blue-100">Loading sponsors…</p>
+          <p className="text-center text-[color:var(--brand-light)]">Loading sponsors…</p>
         ) : error ? (
           <p className="text-center text-red-200">{error}</p>
         ) : null}
@@ -122,7 +122,6 @@ const SponsorsPage: React.FC = () => {
             <SectionHeading
               title={tier.label}
               blurb={tier.blurb}
-              color="#ea580c"
             />
 
             {/* use gridCols(...) */}
@@ -134,7 +133,7 @@ const SponsorsPage: React.FC = () => {
               {tier.sponsors.map((s) => {
                 const cardClasses = s.invertOnDark
                   ? "bg-black/45 hover:bg-black/55 ring-white/20 hover:ring-white/30"
-                  : "bg-white/70 hover:bg-white/80 ring-white/15 hover:ring-white/30";
+                  : "bg-white/[0.85] hover:bg-white/95 ring-white/15 hover:ring-white/30";
 
                 return (
                   <a
@@ -167,13 +166,13 @@ const SponsorsPage: React.FC = () => {
         {/* CTA */}{" "}
         <section className="mt-16 md:mt-24">
           {" "}
-          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#121525] to-[#0c0f1d] p-6 md:p-10 text-white">
+          <div className="rounded-2xl border border-[color:var(--brand-accent)] bg-gradient-to-br from-[color:var(--brand-primary)] to-[color:var(--brand-primary-dark)] p-6 md:p-10 text-[color:var(--brand-light)]">
             {" "}
             <h3 className="text-xl md:text-2xl font-bold tracking-tight">
               {" "}
               Want to support us? {" "}
             </h3>{" "}
-            <p className="mt-3 text-sm md:text-base text-white/80 max-w-3xl">
+            <p className="mt-3 text-sm md:text-base text-[color:var(--brand-light)] max-w-3xl">
               {" "}
               Thanks to our supporters, we can keep the energy high all season.
               In return, we’re proud to offer ongoing recognition and
@@ -184,7 +183,7 @@ const SponsorsPage: React.FC = () => {
               <a
                 href="mailto:aubgolympicscommittee@gmail.com"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center rounded-xl border border-red-400/60 bg-transparent px-5 py-3 text-red-300 hover:text-white hover:bg-red-500/20 hover:border-red-400 transition font-semibold tracking-wide"
+                className="inline-flex items-center justify-center rounded-xl border border-[color:var(--brand-accent)] bg-transparent px-5 py-3 text-[color:var(--brand-light)] hover:text-[color:var(--brand-text)] hover:bg-[color:var(--brand-accent)] transition font-semibold tracking-wide"
               >
                 Contact Us
               </a>

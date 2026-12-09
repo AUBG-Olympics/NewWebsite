@@ -109,15 +109,14 @@ useEffect(() => {
 
   return (
     <section
-      className="w-full flex flex-col items-center py-12 z-10 mt-20"
+      className="brand-events-background w-full flex flex-col items-center py-12 z-10 mt-20"
       style={{
-        backgroundImage: "url('/assets/events_background.jpg')",
         backgroundRepeat: "repeat",
         backgroundSize: "auto",
       }}
     >
       <h2
-        className="text-4xl font-bold mb-8 text-gray-800 text-center"
+        className="text-4xl font-bold mb-8 text-[color:var(--brand-light)] text-center"
         style={{ fontFamily: "'Permanent Marker', cursive" }}
       >
         Events
@@ -137,7 +136,7 @@ useEffect(() => {
             onClick={scrollPrev}
             disabled={!canScrollPrev}
             aria-label="Previous"
-            className="hidden md:flex absolute left-0 z-30 bg-white border-2 border-black rounded-full shadow-md w-12 h-12 items-center justify-center transition hover:bg-orange-200 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="hidden md:flex absolute left-0 z-30 bg-white border-2 border-black rounded-full shadow-md w-12 h-12 items-center justify-center transition hover:bg-[color:var(--brand-light)] disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ transform: "translateX(-60%)" }}
           >
             <span style={{ fontWeight: "bold", color: "black" }}>‹</span>
@@ -182,7 +181,7 @@ useEffect(() => {
                   </div>
                   <div className="p-4 flex flex-col items-center">
                     <h3
-                      className="text-2xl font-bold mb-2 text-orange-600 text-center"
+                      className="text-2xl font-bold mb-2 text-[color:var(--brand-primary)] text-center"
                       style={{ fontFamily: "'Lato', sans-serif" }}
                     >
                       {event.title}
@@ -199,7 +198,7 @@ useEffect(() => {
             onClick={scrollNext}
             disabled={!canScrollNext}
             aria-label="Next"
-            className="hidden md:flex absolute right-0 z-30 bg-white border-2 border-black rounded-full shadow-md w-12 h-12 items-center justify-center transition hover:bg-orange-200 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="hidden md:flex absolute right-0 z-30 bg-white border-2 border-black rounded-full shadow-md w-12 h-12 items-center justify-center transition hover:bg-[color:var(--brand-light)] disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ transform: "translateX(60%)" }}
           >
             <span style={{ fontWeight: "bold", color: "black" }}>›</span>

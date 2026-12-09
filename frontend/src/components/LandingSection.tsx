@@ -4,15 +4,15 @@ const LandingSection: React.FC = () => (
   <div className="relative min-h-[100vh]">
     {/* Pattern background - sits behind */}
     <div
-      className="absolute inset-0 pattern-triangles pattern-red-500 pattern-size-1 z-10 pattern-opacity-40"
+      className="absolute inset-0 pattern-triangles text-[color:var(--brand-primary)] pattern-size-1 z-10 pattern-opacity-40"
       style={{ height: "100%", width: "100%" }}
     />
 
     {/* Main content - sits in front */}
     <div
       className="
-        h-[100vh] shadow-lg flex flex-col items-center justify-center border-8 border-white relative z-10 rounded-b-3xl
-        bg-[url('/assets/background7.png')] bg-no-repeat
+        h-[100vh] shadow-lg flex flex-col items-center justify-center border-8 border-[color:var(--brand-light)] relative z-10 rounded-b-3xl
+        brand-landing-background bg-no-repeat
         bg-[length:150%] md:bg-cover
         bg-[position:90%_center] md:bg-center
       "
@@ -38,7 +38,7 @@ const LandingSection: React.FC = () => (
             Welcome to
           </span>
           <span
-            className="text-yellow-500 font-extrabold text-xl md:text-3xl lg:text-4xl xl:text-5xl drop-shadow-md my-2 md:my-3"
+            className="text-[color:var(--brand-primary)] font-extrabold text-xl md:text-3xl lg:text-4xl xl:text-5xl drop-shadow-md my-2 md:my-3"
             style={{ fontFamily: "'Permanent Marker', cursive" }}
           >
             AUBG Olympics

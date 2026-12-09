@@ -6,7 +6,7 @@ import { useChallengingWednesday } from "../hooks/useChallengingWednesday";
 import { useDDayEnabled } from "../hooks/useDDayEnabled";
 
 const navLinkClass = (isActive?: boolean) =>
-  `relative after:block after:h-[2px] after:bg-blue-500 after:transition-all after:duration-300 after:ease-in-out ${
+  `relative text-[color:var(--brand-primary)] hover:text-[color:var(--brand-primary-dark)] after:block after:h-[2px] after:bg-[color:var(--brand-accent)] after:transition-all after:duration-300 after:ease-in-out ${
     isActive ? "after:w-full font-semibold" : "after:w-0 hover:after:w-full"
   }`;
 
@@ -14,7 +14,8 @@ const Navbar: React.FC = () => {
   const [open, setOpen] = React.useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { isEnabled: isChallengingWednesdayEnabled } = useChallengingWednesday();
+  const { isEnabled: isChallengingWednesdayEnabled } =
+    useChallengingWednesday();
   const { isEnabled: isDDayEnabled } = useDDayEnabled();
   const isDDayRoute = location.pathname.startsWith("/dday");
 
@@ -26,8 +27,8 @@ const Navbar: React.FC = () => {
   }, []);
 
   return (
-    <nav className="bg-white text-white shadow-md sticky top-0 z-50">
-      <div className="py-3 flex flex-row items-center justify-between border-4 border-[#e3772c] shadow-lg w-full px-6">
+    <nav className="brand-public bg-white text-[color:var(--brand-primary)] shadow-md sticky top-0 z-50">
+      <div className="py-3 flex flex-row items-center justify-between border-4 border-[color:var(--brand-primary)] shadow-lg w-full px-6">
         {/* Left: Logo + Links (desktop) */}
         <div className="flex flex-row items-center gap-6">
           {/* Logo */}
@@ -35,29 +36,42 @@ const Navbar: React.FC = () => {
             to="/"
             className="text-2xl font-bold tracking-wide w-32 h-12 flex items-center justify-center"
             style={{
-              backgroundImage: "url('/assets/logo.png')",
-              backgroundSize: "contain",
-              backgroundRepeat: "no-repeat",
-              color: "black",
+              backgroundColor: "var(--brand-primary)",
+              maskImage: "url('/assets/logo.png')",
+              maskSize: "contain",
+              maskRepeat: "no-repeat",
+              maskPosition: "left center",
+              WebkitMaskImage: "url('/assets/logo.png')",
+              WebkitMaskSize: "contain",
+              WebkitMaskRepeat: "no-repeat",
+              WebkitMaskPosition: "left center",
             }}
             aria-label="AUBG Olympics Home"
           />
-
           {/* Desktop links (unchanged) */}
           <ul className="hidden md:flex gap-6 items-center">
             <li>
-              <NavLink to="/team" className={({ isActive }) => navLinkClass(isActive)}>
+              <NavLink
+                to="/team"
+                className={({ isActive }) => navLinkClass(isActive)}
+              >
                 Meet the team
               </NavLink>
             </li>
             <li>
-              <NavLink to="/sponsors" className={({ isActive }) => navLinkClass(isActive)}>
+              <NavLink
+                to="/sponsors"
+                className={({ isActive }) => navLinkClass(isActive)}
+              >
                 Sponsors
               </NavLink>
             </li>
             {isChallengingWednesdayEnabled && (
               <li>
-                <NavLink to="/challenge" className={({ isActive }) => navLinkClass(isActive)}>
+                <NavLink
+                  to="/challenge"
+                  className={({ isActive }) => navLinkClass(isActive)}
+                >
                   Challenging Wednesday
                 </NavLink>
               </li>
@@ -71,7 +85,7 @@ const Navbar: React.FC = () => {
               type="button"
               animationPath="/assets/fire.json"
               onClick={() => navigate("/dday")}
-              className={`text-sm px-4 py-2 ${isDDayRoute ? "ring-2 ring-yellow-400 ring-offset-2" : ""}`}
+              className={`text-sm px-4 py-2 ${isDDayRoute ? "ring-2 ring-[color:var(--brand-accent)] ring-offset-2" : ""}`}
             >
               D-Day
             </FlameButton>
@@ -79,7 +93,7 @@ const Navbar: React.FC = () => {
           {/* Mobile hamburger (only on < md) */}
           <button
             type="button"
-            className="md:hidden inline-flex items-center text-white bg-blue-500 justify-center rounded-md p-2 ring-1 ring-blue-500/10 text-black hover:bg-blue-500/5"
+            className="md:hidden inline-flex items-center justify-center rounded-md p-2 ring-1 ring-[color:var(--brand-primary)] text-[color:var(--brand-light)] bg-[color:var(--brand-primary)] hover:bg-[color:var(--brand-primary-dark)] hover:text-[color:var(--brand-light)]"
             onClick={() => setOpen((v) => !v)}
             aria-label="Toggle navigation menu"
             aria-expanded={open}
@@ -91,7 +105,7 @@ const Navbar: React.FC = () => {
 
       {/* Mobile panel */}
       <div
-        className={`md:hidden overflow-hidden border-x-4 border-b-4 border-[#e3772c] shadow-lg transition-[max-height,opacity] duration-300 ${
+        className={`md:hidden overflow-hidden border-x-4 border-b-4 border-[color:var(--brand-primary)] shadow-lg transition-[max-height,opacity] duration-300 ${
           open ? "max-h-[420px] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
@@ -102,7 +116,7 @@ const Navbar: React.FC = () => {
                 to="/team"
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  `${navLinkClass(isActive)} inline-block text-blue-500`
+                  `${navLinkClass(isActive)} inline-block`
                 }
               >
                 Meet the team
@@ -113,7 +127,7 @@ const Navbar: React.FC = () => {
                 to="/sponsors"
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  `${navLinkClass(isActive)} inline-block text-blue-500`
+                  `${navLinkClass(isActive)} inline-block`
                 }
               >
                 Sponsors
@@ -125,7 +139,7 @@ const Navbar: React.FC = () => {
                   to="/challenge"
                   onClick={() => setOpen(false)}
                   className={({ isActive }) =>
-                    `${navLinkClass(isActive)} inline-block text-blue-500`
+                    `${navLinkClass(isActive)} inline-block`
                   }
                 >
                   Challenging Wednesday
