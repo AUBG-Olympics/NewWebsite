@@ -1,7 +1,11 @@
-ADMINS = {"ni_des@outlook.com", "tedox.k@gmail.com", "aubgolympicsweb@gmail.com"}
+from pathlib import Path
 
-SHEETS_EDITORS = [
-    "ni_des@outlook.com",
-    "tedox.k@gmail.com",
-    "aubgolympicsweb@gmail.com",
-]
+from starlette.config import Config
+from starlette.datastructures import CommaSeparatedStrings
+
+config = Config(Path(__file__).resolve().parents[2] / ".env")
+
+ADMINS = set(config("ADMINS", cast=CommaSeparatedStrings))
+SHEETS_EDITORS = list(
+    config("SHEETS_EDITORS", cast=CommaSeparatedStrings)
+)

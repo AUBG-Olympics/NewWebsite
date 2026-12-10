@@ -19,10 +19,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # override the sqlalchemy.url from environment variable
 database_url = os.getenv("DATABASE_URL")
-if database_url:
-    # ConfigParser treats percent signs as interpolation syntax, including in
-    # URL-encoded passwords. Escape them only for the INI configuration layer.
-    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
+
+if not database_url:
+    raise RuntimeError("DATABASE_URL is not configured")
+
+config.set_main_option(
+    "sqlalchemy.url",
+    database_url.replace("%", "%%")
+)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
