@@ -3,14 +3,18 @@
 set -euo pipefail
 umask 077
 
-# Production paths
-FRONTEND_DIR="$HOME/www/root"
-BACKEND_DIR="$HOME/api.aubgolympics.com"
-PYTHON="$HOME/virtualenv/api.aubgolympics.com/3.12/bin/python"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
-# Private deployment directory
-DEPLOY_DIR="$HOME/deployments"
-BACKUP_ROOT="$DEPLOY_DIR/backups"
+source "$SCRIPT_DIR/environment.sh"
+
+if [[ $# -ne 1 ]]; then
+    echo "Usage: $0 ENVIRONMENT" >&2
+    exit 1
+fi
+
+load_environment "$1"
+BACKUP_ROOT="$BACKUP_DIR"
+echo "Environment: $ENVIRONMENT"
 
 mkdir -p "$BACKUP_ROOT"
 chmod 700 "$DEPLOY_DIR" "$BACKUP_ROOT"
@@ -20,7 +24,7 @@ BACKUP_DIR=$(mktemp -d \
 
 echo "Creating backup in $BACKUP_DIR"
 
-# Verify production paths
+# Verify target installation paths
 test -d "$FRONTEND_DIR"
 test -d "$BACKEND_DIR"
 test -x "$PYTHON"
@@ -36,6 +40,11 @@ tar -czf "$BACKUP_DIR/frontend.tar.gz" \
     .htaccess
 
 echo "Backing up backend..."
+LOCK_FILES=()
+
+if [[ -f "$BACKEND_DIR/requirements.lock.txt" ]]; then
+    LOCK_FILES+=(requirements.lock.txt)
+fi
 
 tar \
     --exclude='__pycache__' \
@@ -49,6 +58,7 @@ tar \
     scripts \
     alembic.ini \
     requirements.txt \
+    "${LOCK_FILES[@]}" \
     pyproject.toml \
     app.py \
     wsgi.py \
@@ -62,7 +72,7 @@ echo "Recording installed Python dependencies..."
 
 echo "Backing up database..."
 
-"$PYTHON" - "$BACKEND_DIR" "$BACKUP_DIR" <<'PYTHON_SCRIPT'
+"$PYTHON" - "$BACKEND_DIR" "$BACKUP_DIR" "$APP_ENV" <<'PYTHON_SCRIPT'
 import os
 import sys
 import subprocess
@@ -75,7 +85,11 @@ from sqlalchemy.engine import make_url
 backend_dir = Path(sys.argv[1])
 backup_dir = Path(sys.argv[2])
 
-database_url = dotenv_values(backend_dir / ".env").get("DATABASE_URL")
+config = dotenv_values(backend_dir / ".env")
+if config.get("APP_ENV") != sys.argv[3]:
+    raise RuntimeError("APP_ENV does not match the backup target")
+
+database_url = config.get("DATABASE_URL")
 
 if not database_url:
     raise RuntimeError("DATABASE_URL is missing")
@@ -91,6 +105,18 @@ if url.get_backend_name() != "mysql":
 
 if not url.database or not url.username:
     raise RuntimeError("Incomplete database configuration")
+
+expected_app_env = sys.argv[3]
+if expected_app_env == "staging":
+    production_config = dotenv_values(
+        Path.home() / "api.aubgolympics.com" / ".env"
+    )
+    production_url = production_config.get("DATABASE_URL")
+    if not production_url:
+        raise RuntimeError("Cannot verify staging database isolation")
+    production = make_url(production_url)
+    if url.database == production.database or url.username == production.username:
+        raise RuntimeError("Staging must use a separate database and database user")
 
 def quote(value):
     value = str(value).replace("\\", "\\\\")

@@ -54,6 +54,7 @@ sync_backend() {
     local managed_files=(
         alembic.ini
         requirements.txt
+        requirements.lock.txt
         pyproject.toml
         app.py
         wsgi.py

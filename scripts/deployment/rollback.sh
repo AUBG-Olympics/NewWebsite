@@ -5,26 +5,25 @@ umask 077
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
+source "$SCRIPT_DIR/environment.sh"
 source "$SCRIPT_DIR/sync-backend.sh"
 
-DEPLOY_DIR="$HOME/deployments"
-FRONTEND_DIR="$HOME/www/root"
-BACKEND_DIR="$HOME/api.aubgolympics.com"
-
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-    echo "Usage: $0 BACKUP_ID [--dry-run|--apply]" >&2
+if [[ $# -lt 2 || $# -gt 3 ]]; then
+    echo "Usage: $0 ENVIRONMENT BACKUP_ID [--dry-run|--apply]" >&2
     exit 1
 fi
 
-BACKUP_ID="$1"
-MODE="${2:---dry-run}"
+load_environment "$1"
+BACKUP_ID="$2"
+MODE="${3:---dry-run}"
 
 if [[ ! "$BACKUP_ID" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
     echo "Invalid backup identifier" >&2
     exit 1
 fi
 
-BACKUP_DIR="$DEPLOY_DIR/backups/$BACKUP_ID"
+BACKUP_DIR="$BACKUP_DIR/$BACKUP_ID"
+echo "Environment: $ENVIRONMENT"
 
 case "$MODE" in
     --dry-run|--apply) ;;
@@ -59,6 +58,45 @@ tar -xzf "$BACKUP_DIR/frontend.tar.gz" \
 
 tar -xzf "$BACKUP_DIR/backend.tar.gz" \
     -C "$RESTORE_DIR/backend"
+
+# This rollback restores application files only. Reject incompatible backups.
+if [[ ! -s "$RESTORE_DIR/backend/requirements.lock.txt" ]]; then
+    echo "Legacy backup without dependency lock; manual recovery required." >&2
+    exit 1
+fi
+
+"$PYTHON" - "$BACKEND_DIR/.env" "$RESTORE_DIR/backend/.env" "$APP_ENV" <<'PYTHON_SCRIPT'
+import sys
+from dotenv import dotenv_values
+
+for filename in sys.argv[1:3]:
+    if dotenv_values(filename).get("APP_ENV") != sys.argv[3]:
+        sys.exit("Environment mismatch; refusing rollback.")
+PYTHON_SCRIPT
+
+installed_dependencies=$("$PYTHON" -m pip freeze \
+    --exclude pip --exclude setuptools --exclude wheel | LC_ALL=C sort -f)
+expected_dependencies=$(LC_ALL=C sort -f "$RESTORE_DIR/backend/requirements.lock.txt")
+
+if [[ "$installed_dependencies" != "$expected_dependencies" ]]; then
+    echo "Backup dependencies differ from installed packages; manual recovery required." >&2
+    exit 1
+fi
+
+"$PYTHON" -m pip check
+
+diff -qr --exclude='__pycache__' --exclude='*.pyc' --exclude='*.zip' \
+    "$RESTORE_DIR/backend/alembic/versions" "$BACKEND_DIR/alembic/versions"
+
+(
+    cd "$BACKEND_DIR"
+    CURRENT=$("$PYTHON" -m alembic current)
+    HEAD=$("$PYTHON" -m alembic heads)
+    if [[ -z "$CURRENT" || "$CURRENT" != "$HEAD" ]]; then
+        echo "Database is not at the expected revision; manual recovery required." >&2
+        exit 1
+    fi
+)
 
 OPTIONS=(-rvc)
 
@@ -109,7 +147,7 @@ rsync "${OPTIONS[@]}" \
 
 if [[ "$MODE" == "--dry-run" ]]; then
     echo "Rollback preview completed."
-    echo "No production files were modified."
+    echo "No live application files were modified."
     exit 0
 fi
 
