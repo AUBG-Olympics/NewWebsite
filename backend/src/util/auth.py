@@ -1,12 +1,15 @@
 from authlib.integrations.starlette_client import OAuth
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from starlette.config import Config
-from fastapi import Depends, HTTPException, status, Request
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
 from src.util.jwt import decode_access_token
 
 config = Config(".env")
 
 oauth = OAuth(config)
+APP_ENV = config("APP_ENV")
+
 google = oauth.register(
     name="google",
     client_id=config("GOOGLE_AUTH_CLIENT_ID"),
@@ -15,17 +18,18 @@ google = oauth.register(
     client_kwargs={"scope": "openid email profile"},
 )
 
-google_sheets = oauth.register(
-    name="google_sheets",
-    client_id=config("GOOGLE_CLIENT_ID"),
-    client_secret=config("GOOGLE_CLIENT_SECRET"),
-    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
-    client_kwargs={
-        "scope": "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
-        "access_type": "offline",
-        "prompt": "consent",
-    },
-)
+if APP_ENV != "staging":
+    google_sheets = oauth.register(
+        name="google_sheets",
+        client_id=config("GOOGLE_CLIENT_ID"),
+        client_secret=config("GOOGLE_CLIENT_SECRET"),
+        server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+        client_kwargs={
+            "scope": "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
+            "access_type": "offline",
+            "prompt": "consent",
+        },
+    )
 
 security = HTTPBearer(auto_error=False)
 

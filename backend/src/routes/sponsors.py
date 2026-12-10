@@ -1,5 +1,7 @@
 # src/routes/sponsors.py
 import os
+from pathlib import Path
+from starlette.config import Config
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from typing import List
@@ -11,6 +13,7 @@ from src.util.auth import admin_required
 from src.services.cloudinary import delete_image, normalize_logo_public_id
 
 router = APIRouter(prefix="/api/sponsors", tags=["Sponsors"])
+config = Config(Path(__file__).resolve().parents[2] / ".env")
 
 
 def get_db():
@@ -66,7 +69,12 @@ def update_sponsor(
     # Cloudinary cleanup: if logo changed, delete old asset.
     # We treat Sponsor.logo as Cloudinary public_id (recommended), but best-effort
     # normalization is used to handle historical values.
-    if "logo" in updated.dict(exclude_unset=True) and old_logo and old_logo != sponsor.logo:
+    if (
+        config("APP_ENV") != "staging"
+        and "logo" in updated.dict(exclude_unset=True)
+        and old_logo
+        and old_logo != sponsor.logo
+    ):
         cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME")
         api_key = os.getenv("CLOUDINARY_API_KEY")
         api_secret = os.getenv("CLOUDINARY_API_SECRET")
@@ -103,7 +111,7 @@ def delete_sponsor(
     db.commit()
 
     # Cloudinary cleanup
-    if old_logo:
+    if config("APP_ENV") != "staging" and old_logo:
         cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME")
         api_key = os.getenv("CLOUDINARY_API_KEY")
         api_secret = os.getenv("CLOUDINARY_API_SECRET")

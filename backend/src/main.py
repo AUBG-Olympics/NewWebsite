@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.responses import JSONResponse
 
-from src.routes import auth, events, forms, sponsors, google_sheets_auth, settings
+from src.routes import auth, events, forms, sponsors, settings
 from src.routes import sponsor_tiers
 
 # Configure logging
@@ -25,8 +25,8 @@ FRONTEND_URL = config("FRONTEND_URL").rstrip("/")
 allowed_origins = [FRONTEND_URL]
 
 
-if APP_ENV not in {"dev", "prod"}:
-    raise RuntimeError("Invalid application environment, must be 'dev' or 'prod'")
+if APP_ENV not in {"dev", "staging", "prod"}:
+    raise RuntimeError("Invalid application environment, must be 'dev', 'staging' or 'prod'")
 if len(str(SESSION_SECRET)) < 32:
     raise RuntimeError("SESSION_SECRET must be at least 32 characters long")
 
@@ -53,7 +53,7 @@ def health():
 app.add_middleware(
     SessionMiddleware,
     secret_key=str(SESSION_SECRET),
-    https_only=(APP_ENV == "prod"),
+    https_only=(APP_ENV != "dev"),
     same_site="lax",
 )
 
@@ -78,8 +78,8 @@ app.include_router(sponsor_tiers.router)
 app.include_router(settings.router)
 app.include_router(events.router)
 app.include_router(forms.router)
-# Enable ONLY if the Refresh token in the .env file is revoked
-# app.include_router(google_sheets_auth.router)
+# Google Sheets authorization remains disabled. If needed, import the router
+# and enable it only outside staging.
 
 
 # Apply CORS globally, including unhandled error responses

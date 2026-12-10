@@ -1,10 +1,23 @@
 import os
 from pathlib import Path
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
+from starlette.config import Config
 from starlette.responses import JSONResponse
 from src.util.auth import google_sheets, admin_required
 
-router = APIRouter(prefix="/api/sheets", tags=["Google Sheets"])
+config = Config(Path(__file__).resolve().parents[2] / ".env")
+
+
+def require_sheets_enabled():
+    if config("APP_ENV") == "staging":
+        raise HTTPException(503, "Google Sheets authorization is disabled in staging.")
+
+
+router = APIRouter(
+    prefix="/api/sheets",
+    tags=["Google Sheets"],
+    dependencies=[Depends(require_sheets_enabled)],
+)
 
 
 @router.get("/authorize")
