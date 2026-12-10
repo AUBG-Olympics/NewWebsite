@@ -65,7 +65,6 @@ fi
 echo "Restoring backend..."
 
 rsync "${OPTIONS[@]}" \
-    --exclude='/src/util/permissions.py' \
     --exclude='.env' \
     --exclude='.htaccess' \
     "$RESTORE_DIR/backend/src" \

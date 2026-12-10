@@ -67,6 +67,8 @@ test -f "$FRONTEND_RELEASE/index.html"
 test -d "$FRONTEND_RELEASE/assets"
 test -f "$BACKEND_RELEASE/src/main.py"
 test -d "$BACKEND_RELEASE/alembic/versions"
+test -f "$BACKEND_RELEASE/alembic.ini"
+test -f "$BACKEND_RELEASE/src/util/permissions.py"
 test -f "$BACKEND_RELEASE/requirements.txt"
 test -f "$BACKEND_RELEASE/wsgi.py"
 
@@ -97,6 +99,8 @@ required = [
 	"CLOUDINARY_CLOUD_NAME",
 	"CLOUDINARY_API_KEY",
 	"CLOUDINARY_API_SECRET",
+	"ADMINS",
+	"SHEETS_EDITORS",
 ]
 
 errors = []
@@ -106,6 +110,15 @@ for key in required:
         errors.append(f"{key}: missing or empty")
     elif key in os.environ and os.environ[key] != config[key]:
         errors.append(f"{key}: conflicting exported value")
+for key in ("ADMINS", "SHEETS_EDITORS"):
+    entries = [
+        entry.strip()
+        for entry in (config.get(key) or "").split(",")
+        if entry.strip()
+    ]
+
+    if not entries:
+        errors.append(f"{key}: no email addresses configured")
 
 if config.get("APP_ENV") != "prod":
     errors.append("APP_ENV must be prod")
@@ -140,7 +153,7 @@ echo "Backend deployment preview:"
 rsync -rvc \
     --dry-run \
     --itemize-changes \
-    --exclude='/src/util/permissions.py' \
+	--exclude='.htaccess' \
     --exclude='__pycache__/' \
     --exclude='*.pyc' \
     --exclude='*.egg-info/' \
@@ -153,6 +166,7 @@ rsync -rvc \
     "$BACKEND_RELEASE/app.py" \
     "$BACKEND_RELEASE/wsgi.py" \
     "$BACKEND_RELEASE/passenger_wsgi.py" \
+	"$BACKEND_RELEASE/alembic.ini" \
     "$BACKEND_DIR/"
 
 # Preview frontend deployment
@@ -196,8 +210,8 @@ diff -qr \
     --exclude='__pycache__' \
     --exclude='*.pyc' \
     --exclude='*.zip' \
-    "$BACKEND_RELEASE/alembic" \
-    "$BACKEND_DIR/alembic"
+    "$BACKEND_RELEASE/alembic/versions" \
+    "$BACKEND_DIR/alembic/versions"
 
 (
     cd "$BACKEND_DIR"
@@ -250,7 +264,6 @@ bash "$DEPLOY_DIR/scripts/backup.sh"
 echo "Deploying backend..."
 
 rsync -rvc \
-    --exclude='/src/util/permissions.py' \
     --exclude='.htaccess' \
     --exclude='__pycache__/' \
     --exclude='*.pyc' \
@@ -264,6 +277,7 @@ rsync -rvc \
     "$BACKEND_RELEASE/app.py" \
     "$BACKEND_RELEASE/wsgi.py" \
     "$BACKEND_RELEASE/passenger_wsgi.py" \
+	"$BACKEND_RELEASE/alembic.ini" \
     "$BACKEND_DIR/"
 
 # Restart Passenger
