@@ -3,6 +3,10 @@
 set -euo pipefail
 umask 077
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+source "$SCRIPT_DIR/sync-backend.sh"
+
 DEPLOY_DIR="$HOME/deployments"
 FRONTEND_DIR="$HOME/www/root"
 BACKEND_DIR="$HOME/api.aubgolympics.com"
@@ -64,18 +68,26 @@ fi
 
 echo "Restoring backend..."
 
-rsync "${OPTIONS[@]}" \
-    --exclude='.env' \
-    --exclude='.htaccess' \
-    "$RESTORE_DIR/backend/src" \
-    "$RESTORE_DIR/backend/alembic" \
-    "$RESTORE_DIR/backend/scripts" \
-    "$RESTORE_DIR/backend/requirements.txt" \
-    "$RESTORE_DIR/backend/pyproject.toml" \
-    "$RESTORE_DIR/backend/app.py" \
-    "$RESTORE_DIR/backend/wsgi.py" \
-    "$RESTORE_DIR/backend/passenger_wsgi.py" \
-    "$BACKEND_DIR/"
+# Reject legacy backups containing a hardcoded database URL.
+if ! grep -Eq \
+    '^[[:space:]]*sqlalchemy[.]url[[:space:]]*=[[:space:]]*$' \
+    "$RESTORE_DIR/backend/alembic.ini"
+then
+    echo "Legacy Alembic configuration detected." >&2
+    echo "This backup requires manual restoration." >&2
+    exit 1
+fi
+
+if [[ "$MODE" == "--dry-run" ]]; then
+    sync_backend \
+        "$RESTORE_DIR/backend" \
+        "$BACKEND_DIR" \
+        --dry-run
+else
+    sync_backend \
+        "$RESTORE_DIR/backend" \
+        "$BACKEND_DIR"
+fi
 
 echo "Restoring frontend assets..."
 

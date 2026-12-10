@@ -3,6 +3,10 @@
 set -euo pipefail
 umask 077
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+source "$SCRIPT_DIR/sync-backend.sh"
+
 # Production configuration
 FRONTEND_DIR="$HOME/www/root"
 BACKEND_DIR="$HOME/api.aubgolympics.com"
@@ -150,24 +154,10 @@ PYTHON_SCRIPT
 echo
 echo "Backend deployment preview:"
 
-rsync -rvc \
-    --dry-run \
-    --itemize-changes \
-	--exclude='.htaccess' \
-    --exclude='__pycache__/' \
-    --exclude='*.pyc' \
-    --exclude='*.egg-info/' \
-    --exclude='*.zip' \
-    "$BACKEND_RELEASE/src" \
-    "$BACKEND_RELEASE/alembic" \
-    "$BACKEND_RELEASE/scripts" \
-    "$BACKEND_RELEASE/requirements.txt" \
-    "$BACKEND_RELEASE/pyproject.toml" \
-    "$BACKEND_RELEASE/app.py" \
-    "$BACKEND_RELEASE/wsgi.py" \
-    "$BACKEND_RELEASE/passenger_wsgi.py" \
-	"$BACKEND_RELEASE/alembic.ini" \
-    "$BACKEND_DIR/"
+sync_backend \
+    "$BACKEND_RELEASE" \
+    "$BACKEND_DIR" \
+    --dry-run
 
 # Preview frontend deployment
 echo
@@ -181,9 +171,6 @@ rsync -rvc \
     --exclude='cgi-bin/' \
     "$FRONTEND_RELEASE/" \
     "$FRONTEND_DIR/"
-
-
-
 
 # First deployment safeguards
 echo "Checking Python dependencies..."
@@ -225,27 +212,6 @@ diff -qr \
     fi
 )
 
-# Limit the first deployment to existing backend files.
-# This ensures the initial rollback can restore all modified files.
-echo "Checking for new backend files..."
-
-FILE_LIST=$(mktemp "$DEPLOY_DIR/file-list-XXXXXX")
-trap 'rm -f -- "$FILE_LIST"' EXIT
-
-find "$BACKEND_RELEASE" -type f -print0 > "$FILE_LIST"
-
-while IFS= read -r -d '' file; do
-    relative="${file#"$BACKEND_RELEASE/"}"
-
-    if [[ ! -f "$BACKEND_DIR/$relative" ]]; then
-        echo "New backend file not supported yet: $relative" >&2
-        exit 1
-    fi
-done < "$FILE_LIST"
-
-rm -f -- "$FILE_LIST"
-trap - EXIT
-
 echo "Backend file validation passed."
 
 if [[ "$MODE" == "--dry-run" ]]; then
@@ -263,22 +229,9 @@ bash "$DEPLOY_DIR/scripts/backup.sh"
 # Backend deployment
 echo "Deploying backend..."
 
-rsync -rvc \
-    --exclude='.htaccess' \
-    --exclude='__pycache__/' \
-    --exclude='*.pyc' \
-    --exclude='*.egg-info/' \
-    --exclude='*.zip' \
-    "$BACKEND_RELEASE/src" \
-    "$BACKEND_RELEASE/alembic" \
-    "$BACKEND_RELEASE/scripts" \
-    "$BACKEND_RELEASE/requirements.txt" \
-    "$BACKEND_RELEASE/pyproject.toml" \
-    "$BACKEND_RELEASE/app.py" \
-    "$BACKEND_RELEASE/wsgi.py" \
-    "$BACKEND_RELEASE/passenger_wsgi.py" \
-	"$BACKEND_RELEASE/alembic.ini" \
-    "$BACKEND_DIR/"
+sync_backend \
+    "$BACKEND_RELEASE" \
+    "$BACKEND_DIR"
 
 # Restart Passenger
 echo "Restarting backend..."
