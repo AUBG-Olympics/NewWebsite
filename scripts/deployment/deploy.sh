@@ -226,14 +226,21 @@ test -s "$BACKEND_RELEASE/requirements.lock.txt" || {
     exit 1
 }
 
-installed=$("$PYTHON" -m pip freeze --exclude pip --exclude setuptools --exclude wheel | LC_ALL=C sort -f)
-expected=$(LC_ALL=C sort -f "$BACKEND_RELEASE/requirements.lock.txt")
+DEPS_CHECK_DIR=$(mktemp -d "$DEPLOY_DIR/deps-check-XXXXXX")
 
-if [[ "$installed" != "$expected" ]]; then
-    echo "Release dependencies differ from the server virtualenv; install them first:" >&2
-    diff <(printf '%s\n' "$expected") <(printf '%s\n' "$installed") >&2 || true
+"$PYTHON" -m pip freeze --exclude pip --exclude setuptools --exclude wheel \
+    | LC_ALL=C sort -f > "$DEPS_CHECK_DIR/installed.txt"
+LC_ALL=C sort -f "$BACKEND_RELEASE/requirements.lock.txt" > "$DEPS_CHECK_DIR/expected.txt"
+
+if ! diff -q "$DEPS_CHECK_DIR/expected.txt" "$DEPS_CHECK_DIR/installed.txt" > /dev/null; then
+    echo "Release dependencies differ from the server virtualenv; install them first." >&2
+    echo "(- = in requirements.lock.txt, + = installed on server)" >&2
+    diff -u "$DEPS_CHECK_DIR/expected.txt" "$DEPS_CHECK_DIR/installed.txt" >&2 || true
+    rm -rf -- "$DEPS_CHECK_DIR"
     exit 1
 fi
+
+rm -rf -- "$DEPS_CHECK_DIR"
 
 # Verify all server migrations exist in the release (allow new migrations)
 echo "Checking migration files..."
@@ -336,18 +343,17 @@ check_http_200 "$FRONTEND_BASE_URL/"
 printf '%s\n' "$RELEASE_ID" > "$DEPLOY_DIR/current-release"
 
 prune_old() {
-    local dir="$1" keep="$2" entry
-    local entries=()
+    local dir="$1" keep="$2" entry listing count=0
     [[ -d "$dir" ]] || return 0
+    listing=$(ls -1t -- "$dir")
     while IFS= read -r entry; do
-        if [[ -d "$dir/$entry" ]]; then
-            entries+=("$entry")
+        [[ -n "$entry" && -d "$dir/$entry" ]] || continue
+        count=$((count + 1))
+        if (( count > keep )); then
+            echo "Removing old $(basename "$dir") entry: $entry"
+            rm -rf -- "${dir:?}/$entry"
         fi
-    done < <(ls -1t -- "$dir")
-    for entry in "${entries[@]:keep}"; do
-        echo "Removing old $(basename "$dir") entry: $entry"
-        rm -rf -- "${dir:?}/$entry"
-    done
+    done <<< "$listing"
 }
 
 prune_old "$BACKUP_DIR" 10
