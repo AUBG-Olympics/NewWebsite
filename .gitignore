@@ -41,6 +41,7 @@ logs/
 # Build outputs (if any at root)
 dist/
 build/
+build-output/
 
 # Python
 __pycache__/
