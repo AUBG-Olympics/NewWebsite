@@ -13,13 +13,11 @@ fi
 
 load_environment "$1"
 RELEASE_ID="$2"
-SSH_ALIAS="${3:-}"
+SSH_ALIAS="${3:-aubgolympics@server15.superhosting.bg}"
+SSH_PORT="${SSH_PORT:-1022}"
 
-if [[ -z "$SSH_ALIAS" ]]; then
-    SSH_ALIAS="aubgolympics@server15.superhosting.bg"
-fi
-
-REMOTE_TARGET="$SSH_ALIAS":"$REMOTE_DEPLOY_DIR"/incoming/"$RELEASE_ID"
+REMOTE_INCOMING="$REMOTE_DEPLOY_DIR/incoming/$RELEASE_ID"
+REMOTE_TARGET="$SSH_ALIAS:$REMOTE_INCOMING"
 
 echo "Syncing to $REMOTE_TARGET"
 
@@ -28,6 +26,8 @@ test -d "build-output/$RELEASE_ID" || {
     echo "Run 'bash scripts/deployment/build.sh $1 $2' first" >&2
     exit 1
 }
+
+ssh -p "$SSH_PORT" "$SSH_ALIAS" "mkdir -p '$REMOTE_INCOMING'"
 
 rsync -avc \
     --exclude='.env' \

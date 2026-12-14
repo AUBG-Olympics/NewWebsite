@@ -7,6 +7,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$SCRIPT_DIR/environment.sh"
 source "$SCRIPT_DIR/sync-backend.sh"
+source "$SCRIPT_DIR/passenger.sh"
+source "$SCRIPT_DIR/health.sh"
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then
     echo "Usage: $0 ENVIRONMENT BACKUP_ID [--dry-run|--apply]" >&2
@@ -85,8 +87,12 @@ fi
 
 "$PYTHON" -m pip check
 
-diff -qr --exclude='__pycache__' --exclude='*.pyc' --exclude='*.zip' \
+if ! diff -qr --exclude='__pycache__' --exclude='*.pyc' --exclude='*.zip' \
     "$RESTORE_DIR/backend/alembic/versions" "$BACKEND_DIR/alembic/versions"
+then
+    echo "Migration files differ from the backup; manual recovery required." >&2
+    exit 1
+fi
 
 (
     cd "$BACKEND_DIR"
@@ -151,10 +157,18 @@ if [[ "$MODE" == "--dry-run" ]]; then
     exit 0
 fi
 
-touch "$BACKEND_DIR/tmp/restart.txt"
-
 printf 'rollback:%s\n' "$BACKUP_ID" \
     > "$DEPLOY_DIR/current-release"
 
-echo "Application files restored."
-echo "Verify backend health and frontend functionality."
+echo "Restarting backend..."
+restart_application
+
+echo "Waiting for backend..."
+if ! wait_for_backend; then
+    echo "Backend health check failed after rollback; manual recovery required." >&2
+    exit 1
+fi
+
+check_http_200 "$FRONTEND_BASE_URL/"
+
+echo "Rollback completed successfully."

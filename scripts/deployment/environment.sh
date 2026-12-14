@@ -52,4 +52,5 @@ load_environment() {
 
     SELECTOR_USER="aubgolympics"
     SELECTOR_PYTHON="/opt/alt/python312/bin/python3.12"
+	SCRIPTS_DIR="/home/aubgolympics/deployments/scripts"
 }

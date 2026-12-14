@@ -34,10 +34,9 @@ echo "Backing up frontend..."
 
 tar -czf "$BACKUP_DIR/frontend.tar.gz" \
     -C "$FRONTEND_DIR" \
-    index.html \
-    assets \
-    vite.svg \
-    .htaccess
+    --exclude='./cgi-bin' \
+    --exclude='*.zip' \
+    .
 
 echo "Backing up backend..."
 LOCK_FILES=()
@@ -173,6 +172,7 @@ echo "Generating checksums..."
 )
 
 touch "$BACKUP_DIR/COMPLETE"
+printf '%s\n' "$(basename "$BACKUP_DIR")" > "$BACKUP_ROOT/LATEST"
 
 echo
 echo "Backup completed successfully."

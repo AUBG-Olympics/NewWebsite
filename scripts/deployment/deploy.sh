@@ -8,6 +8,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/environment.sh"
 source "$SCRIPT_DIR/sync-backend.sh"
 source "$SCRIPT_DIR/passenger.sh"
+source "$SCRIPT_DIR/health.sh"
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then
     echo "Usage: $0 ENVIRONMENT RELEASE_ID [--dry-run|--apply]" >&2
@@ -176,8 +177,11 @@ if not errors:
             production = make_url(production_url)
             if url.database == production.database or url.username == production.username:
                 raise RuntimeError("Staging must use a separate database and database user")
+    except RuntimeError as exc:
+        errors.append(str(exc))
     except Exception:
-        errors.append("Invalid database configuration or staging isolation check failed")
+        # Don't print the exception: SQLAlchemy puts the URL (with password) in it
+        errors.append("DATABASE_URL could not be parsed")
 
 if errors:
     for error in errors:
@@ -221,6 +225,15 @@ test -s "$BACKEND_RELEASE/requirements.lock.txt" || {
     echo "Installed dependency tree is inconsistent" >&2
     exit 1
 }
+
+installed=$("$PYTHON" -m pip freeze --exclude pip --exclude setuptools --exclude wheel | LC_ALL=C sort -f)
+expected=$(LC_ALL=C sort -f "$BACKEND_RELEASE/requirements.lock.txt")
+
+if [[ "$installed" != "$expected" ]]; then
+    echo "Release dependencies differ from the server virtualenv; install them first:" >&2
+    diff <(printf '%s\n' "$expected") <(printf '%s\n' "$installed") >&2 || true
+    exit 1
+fi
 
 # Verify all server migrations exist in the release (allow new migrations)
 echo "Checking migration files..."
@@ -287,49 +300,11 @@ restart_application
 
 # Health checks
 echo "Waiting for backend..."
-check_http_200() {
-    "$PYTHON" - "$1" <<'PYTHON_SCRIPT'
-import sys
-import requests
 
-url = sys.argv[1]
-
-try:
-    response = requests.get(
-        url,
-        timeout=10,
-        allow_redirects=False,
-        headers={"Cache-Control": "no-cache"},
-    )
-
-    print(f"{url}: HTTP {response.status_code}")
-    sys.exit(0 if response.status_code == 200 else 1)
-
-except requests.RequestException as exc:
-    print(f"Health check failed: {type(exc).__name__}", file=sys.stderr)
-    sys.exit(1)
-PYTHON_SCRIPT
-}
-
-HEALTHY=false
-
-for attempt in {1..15}; do
-    if check_http_200 \
-        "$BACKEND_BASE_URL/api/health" \
-        && check_http_200 \
-        "$BACKEND_BASE_URL/api/events/"
-    then
-        HEALTHY=true
-        break
-    fi
-
-    sleep 2
-done
-
-if [[ "$HEALTHY" != "true" ]]; then
+if ! wait_for_backend; then
     echo "Backend health check failed" >&2
     echo "Frontend deployment cancelled" >&2
-    echo "Restore the pre-deployment backup if necessary" >&2
+    echo "Pre-deployment backup: $(cat "$BACKUP_DIR/LATEST" 2>/dev/null || echo unknown)" >&2
     exit 1
 fi
 
@@ -359,6 +334,24 @@ check_http_200 "$FRONTEND_BASE_URL/"
 
 # Record successful release
 printf '%s\n' "$RELEASE_ID" > "$DEPLOY_DIR/current-release"
+
+prune_old() {
+    local dir="$1" keep="$2" entry
+    local entries=()
+    [[ -d "$dir" ]] || return 0
+    while IFS= read -r entry; do
+        if [[ -d "$dir/$entry" ]]; then
+            entries+=("$entry")
+        fi
+    done < <(ls -1t -- "$dir")
+    for entry in "${entries[@]:keep}"; do
+        echo "Removing old $(basename "$dir") entry: $entry"
+        rm -rf -- "${dir:?}/$entry"
+    done
+}
+
+prune_old "$BACKUP_DIR" 10
+prune_old "$INCOMING_DIR" 5
 
 echo
 echo "Deployment completed successfully."
