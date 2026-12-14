@@ -6,7 +6,7 @@ authlib
 sqlalchemy
 pymysql
 pydantic[email]
-python-jose
+PyJWT
 python-dotenv
 python-multipart
 httpx

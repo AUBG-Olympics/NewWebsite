@@ -9,6 +9,7 @@ source "$SCRIPT_DIR/environment.sh"
 source "$SCRIPT_DIR/sync-backend.sh"
 source "$SCRIPT_DIR/passenger.sh"
 source "$SCRIPT_DIR/health.sh"
+source "$SCRIPT_DIR/python-deps.sh"
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then
     echo "Usage: $0 ENVIRONMENT RELEASE_ID [--dry-run|--apply]" >&2
@@ -35,6 +36,11 @@ fi
 RELEASE_DIR="$INCOMING_DIR/$RELEASE_ID"
 FRONTEND_RELEASE="$RELEASE_DIR/frontend"
 BACKEND_RELEASE="$RELEASE_DIR/backend"
+RELEASE_LOCK="$BACKEND_RELEASE/requirements.lock.txt"
+WHEELHOUSE="$DEPLOY_DIR/wheelhouse-$RELEASE_ID"
+
+# Downloaded wheels are only needed during this run
+trap 'rm -rf -- "$WHEELHOUSE"' EXIT
 
 if [[ "$MODE" == "--apply" ]]; then
     exec 9>"$DEPLOY_DIR/deploy.lock"
@@ -64,7 +70,7 @@ test -x "$PYTHON"
 echo "Validating release contents..."
 
 test -d "$RELEASE_DIR"
-test -s "$BACKEND_RELEASE/requirements.lock.txt"
+test -s "$RELEASE_LOCK"
 test -f "$FRONTEND_RELEASE/index.html"
 test -d "$FRONTEND_RELEASE/assets"
 test -f "$BACKEND_RELEASE/src/main.py"
@@ -213,34 +219,30 @@ rsync -rvc \
     "$FRONTEND_RELEASE/" \
     "$FRONTEND_DIR/"
 
-# Verify dependency lock is present
+# Python dependencies: compare with the release lock file and, if they differ,
+# download the exact versions now so the --apply step can install them offline.
+echo
 echo "Checking Python dependencies..."
 
-test -s "$BACKEND_RELEASE/requirements.lock.txt" || {
-    echo "Release missing requirements.lock.txt" >&2
-    exit 1
-}
+DEPS_CHANGED=false
 
-"$PYTHON" -m pip check || {
-    echo "Installed dependency tree is inconsistent" >&2
-    exit 1
-}
-
-DEPS_CHECK_DIR=$(mktemp -d "$DEPLOY_DIR/deps-check-XXXXXX")
-
-"$PYTHON" -m pip freeze --exclude pip --exclude setuptools --exclude wheel \
-    | LC_ALL=C sort -f > "$DEPS_CHECK_DIR/installed.txt"
-LC_ALL=C sort -f "$BACKEND_RELEASE/requirements.lock.txt" > "$DEPS_CHECK_DIR/expected.txt"
-
-if ! diff -q "$DEPS_CHECK_DIR/expected.txt" "$DEPS_CHECK_DIR/installed.txt" > /dev/null; then
-    echo "Release dependencies differ from the server virtualenv; install them first." >&2
-    echo "(- = in requirements.lock.txt, + = installed on server)" >&2
-    diff -u "$DEPS_CHECK_DIR/expected.txt" "$DEPS_CHECK_DIR/installed.txt" >&2 || true
-    rm -rf -- "$DEPS_CHECK_DIR"
-    exit 1
+if deps_diff "$RELEASE_LOCK"; then
+    echo "Server virtualenv already matches the release lock file."
+    "$PYTHON" -m pip check || {
+        echo "Installed dependency tree is inconsistent" >&2
+        exit 1
+    }
+else
+    DEPS_CHANGED=true
+    echo "Python dependencies will be updated during deployment."
+    echo "Downloading release dependencies..."
+    deps_download "$WHEELHOUSE" "$RELEASE_LOCK" || {
+        rm -rf -- "$WHEELHOUSE"
+        echo "Could not download the release dependencies for this server" >&2
+        exit 1
+    }
+    echo "All release dependencies are available."
 fi
-
-rm -rf -- "$DEPS_CHECK_DIR"
 
 # Verify all server migrations exist in the release (allow new migrations)
 echo "Checking migration files..."
@@ -265,6 +267,7 @@ done
 echo "Backend file validation passed."
 
 if [[ "$MODE" == "--dry-run" ]]; then
+    rm -rf -- "$WHEELHOUSE"
     echo
     echo "Deployment preflight completed successfully."
     echo "No live application files were modified."
@@ -275,6 +278,21 @@ fi
 echo "Creating pre-deployment backup..."
 
 bash "$SCRIPT_DIR/backup.sh" "$ENVIRONMENT"
+
+# Update Python dependencies (before the new code is synced)
+if [[ "$DEPS_CHANGED" == "true" ]]; then
+    echo "Updating Python dependencies..."
+
+    if ! deps_install "$WHEELHOUSE" "$RELEASE_LOCK"; then
+        echo "Dependency update failed; application code was not changed." >&2
+        echo "Pre-deployment backup: $(cat "$BACKUP_DIR/LATEST" 2>/dev/null || echo unknown)" >&2
+        echo "Run rollback.sh with that backup to restore the previous dependencies." >&2
+        exit 1
+    fi
+
+    rm -rf -- "$WHEELHOUSE"
+    echo "Python dependencies updated."
+fi
 
 # Backend deployment
 echo "Deploying backend..."
@@ -362,4 +380,3 @@ prune_old "$INCOMING_DIR" 5
 echo
 echo "Deployment completed successfully."
 echo "Release: $RELEASE_ID"
-

@@ -45,6 +45,11 @@ jobs:
     environment: ${{ inputs.environment }}
 
     steps:
+      - name: Production rollbacks must come from main
+        if: env.DEPLOY_ENV == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production can only be rolled back from main (this run is from ${GITHUB_REF_NAME})."
+          exit 1
       - name: Checkout code
         uses: actions/checkout@v6
 
