@@ -8,14 +8,16 @@ load_environment() {
             APP_ROOT="api.aubgolympics.com"
             APP_ENV="prod"
 
-            FRONTEND_DIR="$HOME/www/root"
-            BACKEND_DIR="$HOME/$APP_ROOT"
+            FRONTEND_DIR="/home/aubgolympics/www/root"
+            BACKEND_DIR="/home/aubgolympics/$APP_ROOT"
 
             DEPLOY_DIR="$HOME/deployments"
+            REMOTE_DEPLOY_DIR="/home/aubgolympics/deployments"
 
             FRONTEND_BASE_URL="https://aubgolympics.com"
             BACKEND_BASE_URL="https://api.aubgolympics.com"
             GOOGLE_CALLBACK_URL="$BACKEND_BASE_URL/api/auth/callback"
+            VITE_API_BASE_URL="https://api.aubgolympics.com"
             ;;
 
         staging)
@@ -28,10 +30,12 @@ load_environment() {
             BACKEND_DIR="$HOME/$APP_ROOT"
 
             DEPLOY_DIR="$HOME/deployments-staging"
+            REMOTE_DEPLOY_DIR="/home/aubgolympics/deployments-staging"
 
             FRONTEND_BASE_URL="https://staging.aubgolympics.com"
             BACKEND_BASE_URL="https://staging-api.aubgolympics.com"
             GOOGLE_CALLBACK_URL="$BACKEND_BASE_URL/api/auth/callback"
+            VITE_API_BASE_URL="https://staging-api.aubgolympics.com"
             ;;
 
         *)

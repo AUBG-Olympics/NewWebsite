@@ -7,6 +7,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$SCRIPT_DIR/environment.sh"
 source "$SCRIPT_DIR/sync-backend.sh"
+source "$SCRIPT_DIR/passenger.sh"
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then
     echo "Usage: $0 ENVIRONMENT RELEASE_ID [--dry-run|--apply]" >&2
@@ -208,63 +209,38 @@ rsync -rvc \
     "$FRONTEND_RELEASE/" \
     "$FRONTEND_DIR/"
 
-# First deployment safeguards
+# Verify dependency lock is present
 echo "Checking Python dependencies..."
 
-cmp -s \
-    "$BACKEND_RELEASE/requirements.txt" \
-    "$BACKEND_DIR/requirements.txt" || {
-        echo "Dependency changes are not supported yet" >&2
-        exit 1
-    }
+test -s "$BACKEND_RELEASE/requirements.lock.txt" || {
+    echo "Release missing requirements.lock.txt" >&2
+    exit 1
+}
 
-cmp -s \
-    "$BACKEND_RELEASE/pyproject.toml" \
-    "$BACKEND_DIR/pyproject.toml" || {
-        echo "pyproject.toml changes are not supported yet" >&2
-        exit 1
-    }
+"$PYTHON" -m pip check || {
+    echo "Installed dependency tree is inconsistent" >&2
+    exit 1
+}
 
-"$PYTHON" -m pip check
+# Verify all server migrations exist in the release (allow new migrations)
+echo "Checking migration files..."
 
-installed_dependencies=$("$PYTHON" -m pip freeze \
-    --exclude pip --exclude setuptools --exclude wheel | LC_ALL=C sort -f)
-expected_dependencies=$(LC_ALL=C sort -f "$BACKEND_RELEASE/requirements.lock.txt")
+shopt -s nullglob
+server_migrations=( "$BACKEND_DIR/alembic/versions/"*.py )
+shopt -u nullglob
 
-if [[ "$installed_dependencies" != "$expected_dependencies" ]]; then
-    echo "Installed dependencies do not match the release lock file." >&2
-    echo "Dependency changes are not supported yet." >&2
+if [[ ${#server_migrations[@]} -eq 0 ]]; then
+    echo "No migration files found on server" >&2
     exit 1
 fi
 
-if [[ -f "$BACKEND_DIR/requirements.lock.txt" ]]; then
-    cmp -s "$BACKEND_RELEASE/requirements.lock.txt" \
-        "$BACKEND_DIR/requirements.lock.txt" || {
-        echo "Dependency lock changes are not supported yet." >&2
-        exit 1
-    }
-fi
-
-echo "Checking migration files..."
-
-diff -qr \
-    --exclude='__pycache__' \
-    --exclude='*.pyc' \
-    --exclude='*.zip' \
-    "$BACKEND_RELEASE/alembic/versions" \
-    "$BACKEND_DIR/alembic/versions"
-
-(
-    cd "$BACKEND_DIR"
-
-    CURRENT=$("$PYTHON" -m alembic current)
-    HEAD=$("$PYTHON" -m alembic heads)
-
-    if [[ -z "$CURRENT" || "$CURRENT" != "$HEAD" ]]; then
-        echo "Database is not at the expected revision" >&2
+for migration in "${server_migrations[@]}"; do
+    name=$(basename "$migration")
+    if [[ ! -f "$BACKEND_RELEASE/alembic/versions/$name" ]]; then
+        echo "Server migration not in release: $name" >&2
         exit 1
     fi
-)
+done
 
 echo "Backend file validation passed."
 
@@ -287,11 +263,27 @@ sync_backend \
     "$BACKEND_RELEASE" \
     "$BACKEND_DIR"
 
+# Apply database migrations
+echo "Checking for database migrations..."
+
+(
+    cd "$BACKEND_DIR"
+    CURRENT=$("$PYTHON" -m alembic current)
+    HEAD=$("$PYTHON" -m alembic heads)
+
+    if [[ "$CURRENT" != "$HEAD" ]]; then
+        echo "Migrations pending: $CURRENT -> $HEAD"
+        "$PYTHON" -m alembic upgrade head
+        echo "Database migrated successfully."
+    else
+        echo "Database is up to date."
+    fi
+)
+
 # Restart Passenger
 echo "Restarting backend..."
 
-mkdir -p "$BACKEND_DIR/tmp"
-touch "$BACKEND_DIR/tmp/restart.txt"
+restart_application
 
 # Health checks
 echo "Waiting for backend..."

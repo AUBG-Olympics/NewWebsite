@@ -22,7 +22,7 @@ if [[ ! "$BACKUP_ID" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
     exit 1
 fi
 
-BACKUP_DIR="$BACKUP_DIR/$BACKUP_ID"
+BACKUP_PATH="$BACKUP_DIR/$BACKUP_ID"
 echo "Environment: $ENVIRONMENT"
 
 case "$MODE" in
@@ -39,12 +39,12 @@ flock -n 9 || {
     exit 1
 }
 
-test -f "$BACKUP_DIR/COMPLETE"
+test -f "$BACKUP_PATH/COMPLETE"
 
 echo "Verifying backup integrity..."
 
 (
-    cd "$BACKUP_DIR"
+    cd "$BACKUP_PATH"
     sha256sum -c SHA256SUMS
 )
 
@@ -53,10 +53,10 @@ trap 'rm -rf -- "$RESTORE_DIR"' EXIT
 
 mkdir -p "$RESTORE_DIR/frontend" "$RESTORE_DIR/backend"
 
-tar -xzf "$BACKUP_DIR/frontend.tar.gz" \
+tar -xzf "$BACKUP_PATH/frontend.tar.gz" \
     -C "$RESTORE_DIR/frontend"
 
-tar -xzf "$BACKUP_DIR/backend.tar.gz" \
+tar -xzf "$BACKUP_PATH/backend.tar.gz" \
     -C "$RESTORE_DIR/backend"
 
 # This rollback restores application files only. Reject incompatible backups.

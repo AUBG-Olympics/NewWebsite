@@ -58,7 +58,7 @@ tar \
     scripts \
     alembic.ini \
     requirements.txt \
-    "${LOCK_FILES[@]}" \
+    "${LOCK_FILES[@]+"${LOCK_FILES[@]}"}" \
     pyproject.toml \
     app.py \
     wsgi.py \
