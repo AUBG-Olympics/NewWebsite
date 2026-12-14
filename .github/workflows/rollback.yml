@@ -1,0 +1,74 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      backup_id:
+        description: 'Backup ID to restore (omit to list available)'
+        required: false
+        default: ''
+      mode:
+        description: 'Rollback mode'
+        required: true
+        default: '--apply'
+        type: choice
+        options:
+          - --dry-run
+          - --apply
+
+env:
+  SSH_HOST: server15.superhosting.bg
+  SSH_USER: aubgolympics
+  SSH_PORT: 1022
+  SSH_KEY_NAME: deploy_olympics
+  SSH_KEY_FILE: ~/.ssh/deploy_olympics
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: List available backups
+        if: ${{ github.event.inputs.backup_id == '' }}
+        run: |
+          echo "Available backups:"
+          ssh -o StrictHostKeyChecking=no \
+            -i $SSH_KEY_FILE \
+            -p $SSH_PORT \
+            $SSH_USER@$SSH_HOST \
+            'ls -lt ~/deployments-staging/backups/ | head -20'
+
+      - name: Set up SSH deploy key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > $SSH_KEY_FILE
+          chmod 600 $SSH_KEY_FILE
+          ssh-keyscan -p $SSH_PORT $SSH_HOST >> ~/.ssh/known_hosts
+
+      - name: Rollback
+        run: |
+          BACKUP_ID="${{ github.event.inputs.backup_id }}"
+          if [[ -z "$BACKUP_ID" ]]; then
+            BACKUP_ID=$(ssh -o StrictHostKeyChecking=no \
+              -i $SSH_KEY_FILE \
+              -p $SSH_PORT \
+              $SSH_USER@$SSH_HOST \
+              'ls -t ~/deployments-staging/backups/ | head -1')
+          fi
+          echo "Rolling back to backup: $BACKUP_ID"
+          ssh -o StrictHostKeyChecking=no \
+            -i $SSH_KEY_FILE \
+            -p $SSH_PORT \
+            $SSH_USER@$SSH_HOST \
+            'cd ~/deployments-staging && bash scripts/rollback.sh ${{ github.event.inputs.environment }} "$BACKUP_ID" ${{ github.event.inputs.mode }}'

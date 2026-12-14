@@ -1,0 +1,73 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  SSH_HOST: server15.superhosting.bg
+  SSH_USER: aubgolympics
+  SSH_PORT: 1022
+  SSH_KEY_NAME: deploy_olympics
+  SSH_KEY_FILE: ~/.ssh/deploy_olympics
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Set up SSH deploy key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > $SSH_KEY_FILE
+          chmod 600 $SSH_KEY_FILE
+          ssh-keyscan -p $SSH_PORT $SSH_HOST >> ~/.ssh/known_hosts
+
+      - name: Build frontend and backend
+        run: |
+          RELEASE_ID="${{ github.sha }}-$(date +%Y%m%d-%H%M%S)"
+          export RELEASE_ID
+          cd frontend
+          pnpm install --frozen-lockfile
+          cd ..
+          VITE_API_BASE_URL="${{ github.event.inputs.environment == 'production' && 'https://api.aubgolympics.com' || 'https://staging-api.aubgolympics.com' }}" \
+            bash scripts/deployment/build.sh "${{ github.event.inputs.environment }}" "$RELEASE_ID"
+
+      - name: SCP build output and scripts to server
+        run: |
+          scp -o StrictHostKeyChecking=no \
+            -i $SSH_KEY_FILE \
+            -P $SSH_PORT \
+            -r scripts/deployment/ \
+            build-output/ \
+            $SSH_USER@$SSH_HOST:~/deployments-${{ github.event.inputs.environment }}/
+
+      - name: Deploy to server
+        run: |
+          ssh -o StrictHostKeyChecking=no \
+            -i $SSH_KEY_FILE \
+            -p $SSH_PORT \
+            $SSH_USER@$SSH_HOST \
+            'cd ~/deployments-${{ github.event.inputs.environment }} && RELEASE_ID="${{ github.sha }}-$(date +%Y%m%d-%H%M%S)" bash scripts/deploy.sh ${{ github.event.inputs.environment }} "$RELEASE_ID" --apply'
