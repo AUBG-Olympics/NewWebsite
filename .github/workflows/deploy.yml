@@ -1,0 +1,99 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      mode:
+        description: 'Dry run = preflight checks only, nothing on the live site changes'
+        required: true
+        default: '--dry-run'
+        type: choice
+        options:
+          - --dry-run
+          - --apply
+
+# Never run two deploys/rollbacks against the same environment at once
+concurrency:
+  # One group for both environments: they share the scripts folder on the server
+  group: aubgolympics-server
+  cancel-in-progress: false
+
+env:
+  SSH_HOST: server15.superhosting.bg
+  SSH_USER: aubgolympics
+  SSH_PORT: 1022
+  SSH_KEY_NAME: deploy_olympics
+  DEPLOY_ENV: ${{ inputs.environment }}
+  DEPLOY_MODE: ${{ inputs.mode }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12   # check this matches `pnpm -v` locally
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Resolve release ID and remote paths
+        run: |
+          echo "RELEASE_ID=${GITHUB_SHA}-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_ENV"
+          # Single source of truth for server paths: scripts/deployment/environment.sh
+          source scripts/deployment/environment.sh
+          load_environment "$DEPLOY_ENV"
+          echo "REMOTE_DEPLOY_DIR=$REMOTE_DEPLOY_DIR" >> "$GITHUB_ENV"
+          echo "SCRIPTS_DIR=$SCRIPTS_DIR" >> "$GITHUB_ENV"
+
+      - name: Set up SSH deploy key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          SSH_KEY_FILE="$HOME/.ssh/$SSH_KEY_NAME"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$SSH_KEY_FILE"
+          chmod 600 "$SSH_KEY_FILE"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          echo "SSH_CMD=ssh -i $SSH_KEY_FILE -p $SSH_PORT -o BatchMode=yes" >> "$GITHUB_ENV"
+
+      - name: Build release
+        # build.sh runs `pnpm install` itself and takes VITE_API_BASE_URL from environment.sh
+        run: bash scripts/deployment/build.sh "$DEPLOY_ENV" "$RELEASE_ID"
+
+      - name: Upload deployment scripts and release
+        run: |
+          REMOTE="$SSH_USER@$SSH_HOST"
+          $SSH_CMD "$REMOTE" "mkdir -p '$REMOTE_DEPLOY_DIR/incoming' '$SCRIPTS_DIR'"
+
+          # Scripts: always match the commit being deployed
+          rsync -rc --delete -e "$SSH_CMD" \
+            scripts/deployment/ "$REMOTE:$SCRIPTS_DIR/"
+
+          # Release: deploy.sh expects it in $INCOMING_DIR/$RELEASE_ID
+          rsync -rc -e "$SSH_CMD" \
+            "build-output/$RELEASE_ID/" "$REMOTE:$REMOTE_DEPLOY_DIR/incoming/$RELEASE_ID/"
+
+      - name: Deploy (${{ inputs.mode }})
+        run: |
+          $SSH_CMD "$SSH_USER@$SSH_HOST" \
+            "bash '$SCRIPTS_DIR/deploy.sh' '$DEPLOY_ENV' '$RELEASE_ID' '$DEPLOY_MODE'"

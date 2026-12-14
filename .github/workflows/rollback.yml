@@ -1,0 +1,95 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      backup_id:
+        description: 'Backup ID to restore (leave empty to only list available backups)'
+        required: false
+        default: ''
+      mode:
+        description: 'Dry run = show what would change, nothing on the live site changes'
+        required: true
+        default: '--dry-run'
+        type: choice
+        options:
+          - --dry-run
+          - --apply
+
+concurrency:
+  # One group for both environments: they share the scripts folder on the server
+  group: aubgolympics-server
+  cancel-in-progress: false
+
+env:
+  SSH_HOST: server15.superhosting.bg
+  SSH_USER: aubgolympics
+  SSH_PORT: 1022
+  SSH_KEY_NAME: deploy_olympics
+  DEPLOY_ENV: ${{ inputs.environment }}
+  DEPLOY_MODE: ${{ inputs.mode }}
+  BACKUP_ID: ${{ inputs.backup_id }}
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Resolve remote paths
+        run: |
+          source scripts/deployment/environment.sh
+          load_environment "$DEPLOY_ENV"
+          echo "REMOTE_DEPLOY_DIR=$REMOTE_DEPLOY_DIR" >> "$GITHUB_ENV"
+          echo "SCRIPTS_DIR=$SCRIPTS_DIR" >> "$GITHUB_ENV"
+
+      - name: Set up SSH deploy key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          SSH_KEY_FILE="$HOME/.ssh/$SSH_KEY_NAME"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$SSH_KEY_FILE"
+          chmod 600 "$SSH_KEY_FILE"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          echo "SSH_CMD=ssh -i $SSH_KEY_FILE -p $SSH_PORT -o BatchMode=yes" >> "$GITHUB_ENV"
+
+      - name: List available backups (newest first, complete only)
+        run: |
+          $SSH_CMD "$SSH_USER@$SSH_HOST" bash -s -- "$REMOTE_DEPLOY_DIR/backups" <<'EOF'
+          cd "$1" 2>/dev/null || { echo "No backups directory: $1"; exit 0; }
+          ls -1t | while read -r d; do
+            [ -f "$d/COMPLETE" ] && echo "$d"
+          done | head -20
+          EOF
+
+      - name: Upload deployment scripts
+        if: ${{ inputs.backup_id != '' }}
+        run: |
+          $SSH_CMD "$SSH_USER@$SSH_HOST" "mkdir -p '$SCRIPTS_DIR'"
+          rsync -rc --delete -e "$SSH_CMD" \
+            scripts/deployment/ "$SSH_USER@$SSH_HOST:$SCRIPTS_DIR/"
+
+      - name: Rollback (${{ inputs.mode }})
+        if: ${{ inputs.backup_id != '' }}
+        run: |
+          # Validate here too, since the value ends up inside a remote shell command
+          if [[ ! "$BACKUP_ID" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
+            echo "Invalid backup ID: $BACKUP_ID" >&2
+            exit 1
+          fi
+          echo "Rolling back $DEPLOY_ENV to backup: $BACKUP_ID ($DEPLOY_MODE)"
+          $SSH_CMD "$SSH_USER@$SSH_HOST" \
+            "bash '$SCRIPTS_DIR/rollback.sh' '$DEPLOY_ENV' '$BACKUP_ID' '$DEPLOY_MODE'"
