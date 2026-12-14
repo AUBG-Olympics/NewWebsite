@@ -57,7 +57,7 @@ jobs:
 
       - name: Resolve release ID and remote paths
         run: |
-          echo "RELEASE_ID=${GITHUB_SHA}-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_ENV"
+          echo "RELEASE_ID=$(git rev-parse --short HEAD)-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_ENV"
           # Single source of truth for server paths: scripts/deployment/environment.sh
           source scripts/deployment/environment.sh
           load_environment "$DEPLOY_ENV"
