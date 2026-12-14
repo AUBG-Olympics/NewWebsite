@@ -1,7 +1,9 @@
 name: Deploy
-run-name: Deploy ${{ inputs.environment }} (${{ inputs.mode }}) from ${{ github.ref_name }}
+run-name: Deploy ${{ inputs.environment || 'staging' }} (${{ inputs.mode || '--apply' }}) from ${{ github.ref_name }}
 
 on:
+  push:
+    branches: [staging]
   workflow_dispatch:
     inputs:
       environment:
@@ -43,6 +45,12 @@ jobs:
       url: ${{ inputs.environment == 'production' && 'https://aubgolympics.com' || 'https://staging.aubgolympics.com' }}
 
     steps:
+      - name: Production deploys must come from main
+        if: env.DEPLOY_ENV == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production can only be deployed from main (this run is from ${GITHUB_REF_NAME})."
+          exit 1
+
       - name: Checkout code
         uses: actions/checkout@v6
 
