@@ -1,4 +1,5 @@
 name: Deploy
+run-name: Deploy ${{ inputs.environment }} (${{ inputs.mode }}) from ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
@@ -37,19 +38,21 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.environment == 'production' && 'https://aubgolympics.com' || 'https://staging.aubgolympics.com' }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v5
         with:
-          version: 12   # check this matches `pnpm -v` locally
+          version: 12
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
@@ -57,7 +60,7 @@ jobs:
 
       - name: Resolve release ID and remote paths
         run: |
-          echo "RELEASE_ID=${GITHUB_SHA}-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_ENV"
+          echo "RELEASE_ID=$(git rev-parse --short HEAD)-$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_ENV"
           # Single source of truth for server paths: scripts/deployment/environment.sh
           source scripts/deployment/environment.sh
           load_environment "$DEPLOY_ENV"

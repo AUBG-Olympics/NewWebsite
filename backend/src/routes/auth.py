@@ -73,10 +73,10 @@ async def auth_callback(request: Request):
             response.set_cookie(
                 key="auth_token",
                 value=access_token,
-                max_age= ACCESS_TOKEN_EXPIRE_MINUTES * 60,  # 7 days
+                max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
                 httponly=True,
                 samesite="lax",
-                secure=(APP_ENV == "prod"),  # Set to True in production with HTTPS
+                secure=(APP_ENV != "dev"),
                 path="/",
             )
 

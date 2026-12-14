@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
@@ -8,11 +8,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements first for better caching
-COPY requirements.txt .
+COPY requirements.txt requirements.lock.txt ./
 
 # Install Python deps
-RUN pip install --no-cache-dir -r requirements.txt
-
+RUN pip install --no-cache-dir \
+    -r requirements.txt \
+    -r requirements.lock.txt
 # Copy entire backend directory structure
 COPY . .
 

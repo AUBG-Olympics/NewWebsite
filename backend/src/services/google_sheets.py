@@ -36,6 +36,8 @@ class GoogleSheetsService:
         # Always load from backend/.env (not server working directory).
         env_file_path = str(Path(__file__).resolve().parents[2] / ".env")
         self.config = Config(env_file_path)
+        if self.config("APP_ENV") == "staging":
+            raise GoogleAuthError("Google Sheets is disabled in staging")
         try:
             self._creds = Credentials(
                 token=None,

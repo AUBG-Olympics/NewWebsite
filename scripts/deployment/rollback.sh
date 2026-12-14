@@ -3,24 +3,29 @@
 set -euo pipefail
 umask 077
 
-DEPLOY_DIR="$HOME/deployments"
-FRONTEND_DIR="$HOME/www/root"
-BACKEND_DIR="$HOME/api.aubgolympics.com"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-    echo "Usage: $0 BACKUP_ID [--dry-run|--apply]" >&2
+source "$SCRIPT_DIR/environment.sh"
+source "$SCRIPT_DIR/sync-backend.sh"
+source "$SCRIPT_DIR/passenger.sh"
+source "$SCRIPT_DIR/health.sh"
+
+if [[ $# -lt 2 || $# -gt 3 ]]; then
+    echo "Usage: $0 ENVIRONMENT BACKUP_ID [--dry-run|--apply]" >&2
     exit 1
 fi
 
-BACKUP_ID="$1"
-MODE="${2:---dry-run}"
+load_environment "$1"
+BACKUP_ID="$2"
+MODE="${3:---dry-run}"
 
 if [[ ! "$BACKUP_ID" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
     echo "Invalid backup identifier" >&2
     exit 1
 fi
 
-BACKUP_DIR="$DEPLOY_DIR/backups/$BACKUP_ID"
+BACKUP_PATH="$BACKUP_DIR/$BACKUP_ID"
+echo "Environment: $ENVIRONMENT"
 
 case "$MODE" in
     --dry-run|--apply) ;;
@@ -36,12 +41,12 @@ flock -n 9 || {
     exit 1
 }
 
-test -f "$BACKUP_DIR/COMPLETE"
+test -f "$BACKUP_PATH/COMPLETE"
 
 echo "Verifying backup integrity..."
 
 (
-    cd "$BACKUP_DIR"
+    cd "$BACKUP_PATH"
     sha256sum -c SHA256SUMS
 )
 
@@ -50,11 +55,54 @@ trap 'rm -rf -- "$RESTORE_DIR"' EXIT
 
 mkdir -p "$RESTORE_DIR/frontend" "$RESTORE_DIR/backend"
 
-tar -xzf "$BACKUP_DIR/frontend.tar.gz" \
+tar -xzf "$BACKUP_PATH/frontend.tar.gz" \
     -C "$RESTORE_DIR/frontend"
 
-tar -xzf "$BACKUP_DIR/backend.tar.gz" \
+tar -xzf "$BACKUP_PATH/backend.tar.gz" \
     -C "$RESTORE_DIR/backend"
+
+# This rollback restores application files only. Reject incompatible backups.
+if [[ ! -s "$RESTORE_DIR/backend/requirements.lock.txt" ]]; then
+    echo "Legacy backup without dependency lock; manual recovery required." >&2
+    exit 1
+fi
+
+"$PYTHON" - "$BACKEND_DIR/.env" "$RESTORE_DIR/backend/.env" "$APP_ENV" <<'PYTHON_SCRIPT'
+import sys
+from dotenv import dotenv_values
+
+for filename in sys.argv[1:3]:
+    if dotenv_values(filename).get("APP_ENV") != sys.argv[3]:
+        sys.exit("Environment mismatch; refusing rollback.")
+PYTHON_SCRIPT
+
+installed_dependencies=$("$PYTHON" -m pip freeze \
+    --exclude pip --exclude setuptools --exclude wheel | LC_ALL=C sort -f)
+expected_dependencies=$(LC_ALL=C sort -f "$RESTORE_DIR/backend/requirements.lock.txt")
+
+if [[ "$installed_dependencies" != "$expected_dependencies" ]]; then
+    echo "Backup dependencies differ from installed packages; manual recovery required." >&2
+    exit 1
+fi
+
+"$PYTHON" -m pip check
+
+if ! diff -qr --exclude='__pycache__' --exclude='*.pyc' --exclude='*.zip' \
+    "$RESTORE_DIR/backend/alembic/versions" "$BACKEND_DIR/alembic/versions"
+then
+    echo "Migration files differ from the backup; manual recovery required." >&2
+    exit 1
+fi
+
+(
+    cd "$BACKEND_DIR"
+    CURRENT=$("$PYTHON" -m alembic current)
+    HEAD=$("$PYTHON" -m alembic heads)
+    if [[ -z "$CURRENT" || "$CURRENT" != "$HEAD" ]]; then
+        echo "Database is not at the expected revision; manual recovery required." >&2
+        exit 1
+    fi
+)
 
 OPTIONS=(-rvc)
 
@@ -64,18 +112,26 @@ fi
 
 echo "Restoring backend..."
 
-rsync "${OPTIONS[@]}" \
-    --exclude='.env' \
-    --exclude='.htaccess' \
-    "$RESTORE_DIR/backend/src" \
-    "$RESTORE_DIR/backend/alembic" \
-    "$RESTORE_DIR/backend/scripts" \
-    "$RESTORE_DIR/backend/requirements.txt" \
-    "$RESTORE_DIR/backend/pyproject.toml" \
-    "$RESTORE_DIR/backend/app.py" \
-    "$RESTORE_DIR/backend/wsgi.py" \
-    "$RESTORE_DIR/backend/passenger_wsgi.py" \
-    "$BACKEND_DIR/"
+# Reject legacy backups containing a hardcoded database URL.
+if ! grep -Eq \
+    '^[[:space:]]*sqlalchemy[.]url[[:space:]]*=[[:space:]]*$' \
+    "$RESTORE_DIR/backend/alembic.ini"
+then
+    echo "Legacy Alembic configuration detected." >&2
+    echo "This backup requires manual restoration." >&2
+    exit 1
+fi
+
+if [[ "$MODE" == "--dry-run" ]]; then
+    sync_backend \
+        "$RESTORE_DIR/backend" \
+        "$BACKEND_DIR" \
+        --dry-run
+else
+    sync_backend \
+        "$RESTORE_DIR/backend" \
+        "$BACKEND_DIR"
+fi
 
 echo "Restoring frontend assets..."
 
@@ -97,14 +153,22 @@ rsync "${OPTIONS[@]}" \
 
 if [[ "$MODE" == "--dry-run" ]]; then
     echo "Rollback preview completed."
-    echo "No production files were modified."
+    echo "No live application files were modified."
     exit 0
 fi
-
-touch "$BACKEND_DIR/tmp/restart.txt"
 
 printf 'rollback:%s\n' "$BACKUP_ID" \
     > "$DEPLOY_DIR/current-release"
 
-echo "Application files restored."
-echo "Verify backend health and frontend functionality."
+echo "Restarting backend..."
+restart_application
+
+echo "Waiting for backend..."
+if ! wait_for_backend; then
+    echo "Backend health check failed after rollback; manual recovery required." >&2
+    exit 1
+fi
+
+check_http_200 "$FRONTEND_BASE_URL/"
+
+echo "Rollback completed successfully."

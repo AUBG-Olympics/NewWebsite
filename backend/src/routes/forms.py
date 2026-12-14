@@ -1,5 +1,7 @@
 import logging
 from typing import Optional
+from pathlib import Path
+from starlette.config import Config
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import func
@@ -17,6 +19,12 @@ from src.util.permissions import SHEETS_EDITORS
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/forms", tags=["Forms"])
+config = Config(Path(__file__).resolve().parents[2] / ".env")
+
+
+def require_sheets_enabled():
+    if config("APP_ENV") == "staging":
+        raise HTTPException(503, "Google Sheets exports are disabled in staging.")
 
 
 def get_db():
@@ -49,6 +57,8 @@ def export_single_registration(entity, event_id, db, sheets, sport=None):
 
 
 def export_single_registration_bg(submission_id: int, event_id: int, sport: Optional[str] = None):
+    if config("APP_ENV") == "staging":
+        return
     try:
         with SessionLocal() as db:
             entity = db.get(FormSubmission, submission_id)
@@ -106,11 +116,12 @@ def submit_form(form: FormCreate, background_tasks: BackgroundTasks, db: Session
     db.add(entry)
     db.commit()
     db.refresh(entry)
-    background_tasks.add_task(export_single_registration_bg, entry.id, event.id, form.sport)
+    if config("APP_ENV") != "staging":
+        background_tasks.add_task(export_single_registration_bg, entry.id, event.id, form.sport)
     return entry
 
 
-@router.get("/export/{event_id}")
+@router.get("/export/{event_id}", dependencies=[Depends(require_sheets_enabled)])
 def export_event_submissions(event_id: int, db: Session = Depends(get_db),
     sheets: GoogleSheetsService = Depends(get_google_sheets_service), user=Depends(admin_required),
     sport: Optional[str] = None):

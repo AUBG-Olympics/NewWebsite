@@ -3,21 +3,21 @@
 set -euo pipefail
 umask 077
 
-# Production configuration
-FRONTEND_DIR="$HOME/www/root"
-BACKEND_DIR="$HOME/api.aubgolympics.com"
-PYTHON="$HOME/virtualenv/api.aubgolympics.com/3.12/bin/python"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
-DEPLOY_DIR="$HOME/deployments"
-INCOMING_DIR="$DEPLOY_DIR/incoming"
+source "$SCRIPT_DIR/environment.sh"
+source "$SCRIPT_DIR/sync-backend.sh"
+source "$SCRIPT_DIR/passenger.sh"
+source "$SCRIPT_DIR/health.sh"
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-    echo "Usage: $0 RELEASE_ID [--dry-run|--apply]" >&2
+if [[ $# -lt 2 || $# -gt 3 ]]; then
+    echo "Usage: $0 ENVIRONMENT RELEASE_ID [--dry-run|--apply]" >&2
     exit 1
 fi
 
-RELEASE_ID="$1"
-MODE="${2:---dry-run}"
+load_environment "$1"
+RELEASE_ID="$2"
+MODE="${3:---dry-run}"
 
 case "$MODE" in
     --dry-run|--apply) ;;
@@ -45,10 +45,11 @@ if [[ "$MODE" == "--apply" ]]; then
     fi
 fi
 
+echo "Environment: $ENVIRONMENT"
 echo "Release: $RELEASE_ID"
 
-# Validate production installation
-echo "Validating production installation..."
+# Validate target installation
+echo "Validating $ENVIRONMENT installation..."
 
 test -d "$FRONTEND_DIR"
 test -d "$BACKEND_DIR"
@@ -63,6 +64,7 @@ test -x "$PYTHON"
 echo "Validating release contents..."
 
 test -d "$RELEASE_DIR"
+test -s "$BACKEND_RELEASE/requirements.lock.txt"
 test -f "$FRONTEND_RELEASE/index.html"
 test -d "$FRONTEND_RELEASE/assets"
 test -f "$BACKEND_RELEASE/src/main.py"
@@ -72,15 +74,19 @@ test -f "$BACKEND_RELEASE/src/util/permissions.py"
 test -f "$BACKEND_RELEASE/requirements.txt"
 test -f "$BACKEND_RELEASE/wsgi.py"
 
-# Validate production environment
-echo "Validating production environment..."
-"$PYTHON" - "$BACKEND_DIR/.env" <<'PYTHON_SCRIPT'
+# Validate target environment
+echo "Validating $ENVIRONMENT environment..."
+"$PYTHON" - "$BACKEND_DIR/.env" "$APP_ENV" \
+    "$GOOGLE_CALLBACK_URL" "$FRONTEND_BASE_URL" <<'PYTHON_SCRIPT'
 import sys
 import os
+from pathlib import Path
 
 from dotenv import dotenv_values
+from sqlalchemy.engine import make_url
 
 config = dotenv_values(sys.argv[1])
+expected_app_env, expected_callback, expected_frontend = sys.argv[2:]
 
 required = [
     "APP_ENV",
@@ -92,16 +98,23 @@ required = [
     "GOOGLE_AUTH_CLIENT_SECRET",
     "GOOGLE_REDIRECT_URI",
     "FRONTEND_URL",
+    "ADMINS",
+]
+
+sheets_keys = [
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
     "GOOGLE_REFRESH_TOKEN",
     "GOOGLE_EXPORT_FOLDER_ID",
-	"CLOUDINARY_CLOUD_NAME",
-	"CLOUDINARY_API_KEY",
-	"CLOUDINARY_API_SECRET",
-	"ADMINS",
-	"SHEETS_EDITORS",
 ]
+cloudinary_keys = [
+    "CLOUDINARY_CLOUD_NAME",
+    "CLOUDINARY_API_KEY",
+    "CLOUDINARY_API_SECRET",
+]
+
+if expected_app_env == "prod":
+    required += sheets_keys + cloudinary_keys + ["SHEETS_EDITORS"]
 
 errors = []
 
@@ -110,7 +123,20 @@ for key in required:
         errors.append(f"{key}: missing or empty")
     elif key in os.environ and os.environ[key] != config[key]:
         errors.append(f"{key}: conflicting exported value")
-for key in ("ADMINS", "SHEETS_EDITORS"):
+if expected_app_env == "staging":
+    for key in sheets_keys:
+        if config.get(key) or os.environ.get(key):
+            errors.append(f"{key}: must not be configured in staging")
+    # Staging media configuration will be handled during provisioning.
+    for key in cloudinary_keys:
+        if config.get(key) or os.environ.get(key):
+            errors.append(f"{key}: must not be configured in staging yet")
+
+email_keys = ["ADMINS"]
+if expected_app_env == "prod":
+    email_keys.append("SHEETS_EDITORS")
+
+for key in email_keys:
     entries = [
         entry.strip()
         for entry in (config.get(key) or "").split(",")
@@ -120,8 +146,8 @@ for key in ("ADMINS", "SHEETS_EDITORS"):
     if not entries:
         errors.append(f"{key}: no email addresses configured")
 
-if config.get("APP_ENV") != "prod":
-    errors.append("APP_ENV must be prod")
+if config.get("APP_ENV") != expected_app_env:
+    errors.append(f"APP_ENV must be {expected_app_env}")
 
 for key in ("SECRET_KEY", "SESSION_SECRET"):
     if len(config.get(key) or "") < 32:
@@ -130,44 +156,49 @@ for key in ("SECRET_KEY", "SESSION_SECRET"):
 if config.get("SECRET_KEY") == config.get("SESSION_SECRET"):
     errors.append("JWT and session secrets must be different")
 
-if config.get("GOOGLE_REDIRECT_URI") != (
-    "https://api.aubgolympics.com/api/auth/callback"
-):
-    errors.append("Incorrect production OAuth callback")
+if config.get("GOOGLE_REDIRECT_URI") != expected_callback:
+    errors.append("Incorrect OAuth callback")
 
-if config.get("FRONTEND_URL") != "https://aubgolympics.com":
-    errors.append("Incorrect production frontend URL")
+if config.get("FRONTEND_URL") != expected_frontend:
+    errors.append("Incorrect frontend URL")
+
+if not errors:
+    try:
+        url = make_url(config["DATABASE_URL"])
+        if url.get_backend_name() != "mysql" or not url.database or not url.username:
+            raise RuntimeError("Invalid database configuration")
+        if expected_app_env == "staging":
+            production_config = dotenv_values(
+                Path.home() / "api.aubgolympics.com" / ".env"
+            )
+            production_url = production_config.get("DATABASE_URL")
+            if not production_url:
+                raise RuntimeError("Cannot verify staging database isolation")
+            production = make_url(production_url)
+            if url.database == production.database or url.username == production.username:
+                raise RuntimeError("Staging must use a separate database and database user")
+    except RuntimeError as exc:
+        errors.append(str(exc))
+    except Exception:
+        # Don't print the exception: SQLAlchemy puts the URL (with password) in it
+        errors.append("DATABASE_URL could not be parsed")
 
 if errors:
     for error in errors:
         print(error, file=sys.stderr)
     sys.exit(1)
 
-print("Production environment validated successfully.")
+print("Environment validated successfully.")
 PYTHON_SCRIPT
 
 # Preview backend deployment
 echo
 echo "Backend deployment preview:"
 
-rsync -rvc \
-    --dry-run \
-    --itemize-changes \
-	--exclude='.htaccess' \
-    --exclude='__pycache__/' \
-    --exclude='*.pyc' \
-    --exclude='*.egg-info/' \
-    --exclude='*.zip' \
-    "$BACKEND_RELEASE/src" \
-    "$BACKEND_RELEASE/alembic" \
-    "$BACKEND_RELEASE/scripts" \
-    "$BACKEND_RELEASE/requirements.txt" \
-    "$BACKEND_RELEASE/pyproject.toml" \
-    "$BACKEND_RELEASE/app.py" \
-    "$BACKEND_RELEASE/wsgi.py" \
-    "$BACKEND_RELEASE/passenger_wsgi.py" \
-	"$BACKEND_RELEASE/alembic.ini" \
-    "$BACKEND_DIR/"
+sync_backend \
+    "$BACKEND_RELEASE" \
+    "$BACKEND_DIR" \
+    --dry-run
 
 # Preview frontend deployment
 echo
@@ -182,155 +213,105 @@ rsync -rvc \
     "$FRONTEND_RELEASE/" \
     "$FRONTEND_DIR/"
 
-
-
-
-# First deployment safeguards
+# Verify dependency lock is present
 echo "Checking Python dependencies..."
 
-cmp -s \
-    "$BACKEND_RELEASE/requirements.txt" \
-    "$BACKEND_DIR/requirements.txt" || {
-        echo "Dependency changes are not supported yet" >&2
-        exit 1
-    }
+test -s "$BACKEND_RELEASE/requirements.lock.txt" || {
+    echo "Release missing requirements.lock.txt" >&2
+    exit 1
+}
 
-cmp -s \
-    "$BACKEND_RELEASE/pyproject.toml" \
-    "$BACKEND_DIR/pyproject.toml" || {
-        echo "pyproject.toml changes are not supported yet" >&2
-        exit 1
-    }
+"$PYTHON" -m pip check || {
+    echo "Installed dependency tree is inconsistent" >&2
+    exit 1
+}
 
-"$PYTHON" -m pip check
+DEPS_CHECK_DIR=$(mktemp -d "$DEPLOY_DIR/deps-check-XXXXXX")
 
+"$PYTHON" -m pip freeze --exclude pip --exclude setuptools --exclude wheel \
+    | LC_ALL=C sort -f > "$DEPS_CHECK_DIR/installed.txt"
+LC_ALL=C sort -f "$BACKEND_RELEASE/requirements.lock.txt" > "$DEPS_CHECK_DIR/expected.txt"
+
+if ! diff -q "$DEPS_CHECK_DIR/expected.txt" "$DEPS_CHECK_DIR/installed.txt" > /dev/null; then
+    echo "Release dependencies differ from the server virtualenv; install them first." >&2
+    echo "(- = in requirements.lock.txt, + = installed on server)" >&2
+    diff -u "$DEPS_CHECK_DIR/expected.txt" "$DEPS_CHECK_DIR/installed.txt" >&2 || true
+    rm -rf -- "$DEPS_CHECK_DIR"
+    exit 1
+fi
+
+rm -rf -- "$DEPS_CHECK_DIR"
+
+# Verify all server migrations exist in the release (allow new migrations)
 echo "Checking migration files..."
 
-diff -qr \
-    --exclude='__pycache__' \
-    --exclude='*.pyc' \
-    --exclude='*.zip' \
-    "$BACKEND_RELEASE/alembic/versions" \
-    "$BACKEND_DIR/alembic/versions"
+shopt -s nullglob
+server_migrations=( "$BACKEND_DIR/alembic/versions/"*.py )
+shopt -u nullglob
 
-(
-    cd "$BACKEND_DIR"
+if [[ ${#server_migrations[@]} -eq 0 ]]; then
+    echo "No migration files found on server" >&2
+    exit 1
+fi
 
-    CURRENT=$("$PYTHON" -m alembic current)
-    HEAD=$("$PYTHON" -m alembic heads)
-
-    if [[ -z "$CURRENT" || "$CURRENT" != "$HEAD" ]]; then
-        echo "Database is not at the expected revision" >&2
+for migration in "${server_migrations[@]}"; do
+    name=$(basename "$migration")
+    if [[ ! -f "$BACKEND_RELEASE/alembic/versions/$name" ]]; then
+        echo "Server migration not in release: $name" >&2
         exit 1
     fi
-)
-
-# Limit the first deployment to existing backend files.
-# This ensures the initial rollback can restore all modified files.
-echo "Checking for new backend files..."
-
-FILE_LIST=$(mktemp "$DEPLOY_DIR/file-list-XXXXXX")
-trap 'rm -f -- "$FILE_LIST"' EXIT
-
-find "$BACKEND_RELEASE" -type f -print0 > "$FILE_LIST"
-
-while IFS= read -r -d '' file; do
-    relative="${file#"$BACKEND_RELEASE/"}"
-
-    if [[ ! -f "$BACKEND_DIR/$relative" ]]; then
-        echo "New backend file not supported yet: $relative" >&2
-        exit 1
-    fi
-done < "$FILE_LIST"
-
-rm -f -- "$FILE_LIST"
-trap - EXIT
+done
 
 echo "Backend file validation passed."
 
 if [[ "$MODE" == "--dry-run" ]]; then
     echo
     echo "Deployment preflight completed successfully."
-    echo "No production files were modified."
+    echo "No live application files were modified."
     exit 0
 fi
 
 # Create a fresh backup
 echo "Creating pre-deployment backup..."
 
-bash "$DEPLOY_DIR/scripts/backup.sh"
+bash "$SCRIPT_DIR/backup.sh" "$ENVIRONMENT"
 
 # Backend deployment
 echo "Deploying backend..."
 
-rsync -rvc \
-    --exclude='.htaccess' \
-    --exclude='__pycache__/' \
-    --exclude='*.pyc' \
-    --exclude='*.egg-info/' \
-    --exclude='*.zip' \
-    "$BACKEND_RELEASE/src" \
-    "$BACKEND_RELEASE/alembic" \
-    "$BACKEND_RELEASE/scripts" \
-    "$BACKEND_RELEASE/requirements.txt" \
-    "$BACKEND_RELEASE/pyproject.toml" \
-    "$BACKEND_RELEASE/app.py" \
-    "$BACKEND_RELEASE/wsgi.py" \
-    "$BACKEND_RELEASE/passenger_wsgi.py" \
-	"$BACKEND_RELEASE/alembic.ini" \
-    "$BACKEND_DIR/"
+sync_backend \
+    "$BACKEND_RELEASE" \
+    "$BACKEND_DIR"
+
+# Apply database migrations
+echo "Checking for database migrations..."
+
+(
+    cd "$BACKEND_DIR"
+    CURRENT=$("$PYTHON" -m alembic current)
+    HEAD=$("$PYTHON" -m alembic heads)
+
+    if [[ "$CURRENT" != "$HEAD" ]]; then
+        echo "Migrations pending: $CURRENT -> $HEAD"
+        "$PYTHON" -m alembic upgrade head
+        echo "Database migrated successfully."
+    else
+        echo "Database is up to date."
+    fi
+)
 
 # Restart Passenger
 echo "Restarting backend..."
 
-mkdir -p "$BACKEND_DIR/tmp"
-touch "$BACKEND_DIR/tmp/restart.txt"
+restart_application
 
 # Health checks
 echo "Waiting for backend..."
-check_http_200() {
-    "$PYTHON" - "$1" <<'PYTHON_SCRIPT'
-import sys
-import requests
 
-url = sys.argv[1]
-
-try:
-    response = requests.get(
-        url,
-        timeout=10,
-        allow_redirects=False,
-        headers={"Cache-Control": "no-cache"},
-    )
-
-    print(f"{url}: HTTP {response.status_code}")
-    sys.exit(0 if response.status_code == 200 else 1)
-
-except requests.RequestException as exc:
-    print(f"Health check failed: {type(exc).__name__}", file=sys.stderr)
-    sys.exit(1)
-PYTHON_SCRIPT
-}
-
-HEALTHY=false
-
-for attempt in {1..15}; do
-    if check_http_200 \
-        "https://api.aubgolympics.com/api/health" \
-        && check_http_200 \
-        "https://api.aubgolympics.com/api/events/"
-    then
-        HEALTHY=true
-        break
-    fi
-
-    sleep 2
-done
-
-if [[ "$HEALTHY" != "true" ]]; then
+if ! wait_for_backend; then
     echo "Backend health check failed" >&2
     echo "Frontend deployment cancelled" >&2
-    echo "Restore the pre-deployment backup if necessary" >&2
+    echo "Pre-deployment backup: $(cat "$BACKUP_DIR/LATEST" 2>/dev/null || echo unknown)" >&2
     exit 1
 fi
 
@@ -356,10 +337,27 @@ rsync -vc \
     "$FRONTEND_RELEASE/index.html" \
     "$FRONTEND_DIR/index.html"
 
-check_http_200 "https://aubgolympics.com/"
+check_http_200 "$FRONTEND_BASE_URL/"
 
 # Record successful release
 printf '%s\n' "$RELEASE_ID" > "$DEPLOY_DIR/current-release"
+
+prune_old() {
+    local dir="$1" keep="$2" entry listing count=0
+    [[ -d "$dir" ]] || return 0
+    listing=$(ls -1t -- "$dir")
+    while IFS= read -r entry; do
+        [[ -n "$entry" && -d "$dir/$entry" ]] || continue
+        count=$((count + 1))
+        if (( count > keep )); then
+            echo "Removing old $(basename "$dir") entry: $entry"
+            rm -rf -- "${dir:?}/$entry"
+        fi
+    done <<< "$listing"
+}
+
+prune_old "$BACKUP_DIR" 10
+prune_old "$INCOMING_DIR" 5
 
 echo
 echo "Deployment completed successfully."

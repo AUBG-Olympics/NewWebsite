@@ -6,7 +6,6 @@ authlib
 sqlalchemy
 pymysql
 pydantic[email]
-passlib[bcrypt]
 python-jose
 python-dotenv
 python-multipart
