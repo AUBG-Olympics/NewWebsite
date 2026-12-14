@@ -34,14 +34,14 @@ env:
   SSH_USER: aubgolympics
   SSH_PORT: 1022
   SSH_KEY_NAME: deploy_olympics
-  DEPLOY_ENV: ${{ inputs.environment }}
-  DEPLOY_MODE: ${{ inputs.mode }}
+  DEPLOY_ENV: ${{ inputs.environment || 'staging' }}
+  DEPLOY_MODE: ${{ inputs.mode || '--apply' }}
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment:
-      name: ${{ inputs.environment }}
+      name: ${{ inputs.environment || 'staging' }}
       url: ${{ inputs.environment == 'production' && 'https://aubgolympics.com' || 'https://staging.aubgolympics.com' }}
 
     steps:
@@ -104,7 +104,7 @@ jobs:
           rsync -rc -e "$SSH_CMD" \
             "build-output/$RELEASE_ID/" "$REMOTE:$REMOTE_DEPLOY_DIR/incoming/$RELEASE_ID/"
 
-      - name: Deploy (${{ inputs.mode }})
+      - name: Deploy (${{ env.DEPLOY_MODE }})
         run: |
           $SSH_CMD "$SSH_USER@$SSH_HOST" \
             "bash '$SCRIPTS_DIR/deploy.sh' '$DEPLOY_ENV' '$RELEASE_ID' '$DEPLOY_MODE'"
