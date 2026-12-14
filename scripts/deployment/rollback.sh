@@ -9,6 +9,7 @@ source "$SCRIPT_DIR/environment.sh"
 source "$SCRIPT_DIR/sync-backend.sh"
 source "$SCRIPT_DIR/passenger.sh"
 source "$SCRIPT_DIR/health.sh"
+source "$SCRIPT_DIR/python-deps.sh"
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then
     echo "Usage: $0 ENVIRONMENT BACKUP_ID [--dry-run|--apply]" >&2
@@ -61,8 +62,11 @@ tar -xzf "$BACKUP_PATH/frontend.tar.gz" \
 tar -xzf "$BACKUP_PATH/backend.tar.gz" \
     -C "$RESTORE_DIR/backend"
 
-# This rollback restores application files only. Reject incompatible backups.
-if [[ ! -s "$RESTORE_DIR/backend/requirements.lock.txt" ]]; then
+BACKUP_LOCK="$RESTORE_DIR/backend/requirements.lock.txt"
+WHEELHOUSE="$RESTORE_DIR/wheelhouse"
+
+# This rollback restores application files and Python packages, not the database.
+if [[ ! -s "$BACKUP_LOCK" ]]; then
     echo "Legacy backup without dependency lock; manual recovery required." >&2
     exit 1
 fi
@@ -76,16 +80,21 @@ for filename in sys.argv[1:3]:
         sys.exit("Environment mismatch; refusing rollback.")
 PYTHON_SCRIPT
 
-installed_dependencies=$("$PYTHON" -m pip freeze \
-    --exclude pip --exclude setuptools --exclude wheel | LC_ALL=C sort -f)
-expected_dependencies=$(LC_ALL=C sort -f "$RESTORE_DIR/backend/requirements.lock.txt")
+echo "Checking Python dependencies..."
 
-if [[ "$installed_dependencies" != "$expected_dependencies" ]]; then
-    echo "Backup dependencies differ from installed packages; manual recovery required." >&2
-    exit 1
+DEPS_CHANGED=false
+
+if deps_diff "$BACKUP_LOCK"; then
+    echo "Server virtualenv already matches the backup."
+else
+    DEPS_CHANGED=true
+    echo "Python dependencies will be restored to the backup's versions."
+    echo "Downloading backup dependencies..."
+    deps_download "$WHEELHOUSE" "$BACKUP_LOCK" || {
+        echo "Could not download the backup's dependencies; manual recovery required." >&2
+        exit 1
+    }
 fi
-
-"$PYTHON" -m pip check
 
 if ! diff -qr --exclude='__pycache__' --exclude='*.pyc' --exclude='*.zip' \
     "$RESTORE_DIR/backend/alembic/versions" "$BACKEND_DIR/alembic/versions"
@@ -104,14 +113,6 @@ fi
     fi
 )
 
-OPTIONS=(-rvc)
-
-if [[ "$MODE" == "--dry-run" ]]; then
-    OPTIONS+=(--dry-run --itemize-changes)
-fi
-
-echo "Restoring backend..."
-
 # Reject legacy backups containing a hardcoded database URL.
 if ! grep -Eq \
     '^[[:space:]]*sqlalchemy[.]url[[:space:]]*=[[:space:]]*$' \
@@ -121,6 +122,25 @@ then
     echo "This backup requires manual restoration." >&2
     exit 1
 fi
+
+OPTIONS=(-rvc)
+
+if [[ "$MODE" == "--dry-run" ]]; then
+    OPTIONS+=(--dry-run --itemize-changes)
+fi
+
+if [[ "$MODE" == "--apply" && "$DEPS_CHANGED" == "true" ]]; then
+    echo "Restoring Python dependencies..."
+
+    deps_install "$WHEELHOUSE" "$BACKUP_LOCK" || {
+        echo "Restoring dependencies failed; application files were not changed." >&2
+        exit 1
+    }
+
+    echo "Python dependencies restored."
+fi
+
+echo "Restoring backend..."
 
 if [[ "$MODE" == "--dry-run" ]]; then
     sync_backend \
