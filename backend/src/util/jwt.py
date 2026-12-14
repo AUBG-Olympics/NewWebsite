@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
-from jose import JWTError, jwt
+
+import jwt
+from jwt import PyJWTError
 from starlette.config import Config
 from starlette.datastructures import Secret
 
@@ -45,7 +47,7 @@ def decode_access_token(token: str):
             token,
             str(SECRET_KEY),
             algorithms=[ALGORITHM],
-            options={"require_exp": True}
+            options={"require": ["exp"]}
         )
-    except JWTError:
+    except PyJWTError:
         return None
