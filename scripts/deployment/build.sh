@@ -23,7 +23,7 @@ echo "Building frontend..."
 (
     cd frontend
     pnpm install --frozen-lockfile
-    VITE_API_BASE_URL="$VITE_API_BASE_URL" pnpm build
+    VITE_API_BASE_URL="$VITE_API_BASE_URL" VITE_APP_ENV="$ENVIRONMENT" pnpm build
     mv dist/* "$BUILD_DIR/frontend/"
     rmdir dist
 )
