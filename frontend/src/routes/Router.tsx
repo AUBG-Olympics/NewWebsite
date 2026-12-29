@@ -12,6 +12,7 @@ import AdminPanel from "../pages/Admin/AdminPanel";
 import ChallengingWednesday from "../pages/Admin/ChallengingWednesday";
 import DDay from "../pages/Admin/DDay";
 import SponsorsAdmin from "../pages/Admin/SponsorsAdmin";
+import CrewAdmin from "../pages/Admin/CrewAdmin";
 import AdminRoute from "../components/AdminRoute";
 import NotFound from "../pages/NotFound";
 // import About from "../pages/About";
@@ -62,6 +63,14 @@ const Router: React.FC = () => (
         </AdminRoute>
       }
     />
+    <Route
+  path="/admin/crew"
+  element={
+    <AdminRoute>
+      <CrewAdmin />
+    </AdminRoute>
+  }
+/>
     {/* 404 catch-all */}
     <Route path="*" element={<NotFound />} />
     {/* <Route path="/about" element={<About />} />
