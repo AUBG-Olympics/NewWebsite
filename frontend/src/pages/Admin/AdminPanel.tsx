@@ -71,10 +71,9 @@ const AdminPanel: React.FC = () => {
             onClick={() => handleNavigate("challenging-wednesday")}
           />
           <AdminButton
-            title="Meet The Team"
-            description="Manage team members and information"
-            onClick={() => {}}
-            disabled={true}
+            title="Crew Management"
+            description="Add, edit, and delete crew members"
+            onClick={() => handleNavigate("crew")}
           />
           <AdminButton
             title="Posters"
@@ -87,6 +86,7 @@ const AdminPanel: React.FC = () => {
             description="Manage sponsor information and logos"
             onClick={() => handleNavigate("sponsors")}
           />
+    
           <AdminButton
             title="D-Day"
             description="Create, edit, and delete challenges"
@@ -99,4 +99,3 @@ const AdminPanel: React.FC = () => {
 };
 
 export default AdminPanel;
-
